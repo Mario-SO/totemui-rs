@@ -2,7 +2,7 @@ use gpui::{Context, Entity, IntoElement, ParentElement, Render, Window};
 use totemui::{Binding, Face, Live, LiveState, Switch, SwitchOm, Time};
 
 use super::Specimen;
-use crate::chrome::{Menu, choices, named, stack};
+use crate::chrome::{Menu, choices, named, specimen, stack};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy)]
@@ -69,6 +69,6 @@ impl Render for SwitchSpecimen {
                 }),
             ))
             .child(self.menu.clone())
-            .child(monitor)
+            .child(specimen(monitor))
     }
 }

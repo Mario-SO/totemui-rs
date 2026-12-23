@@ -2,7 +2,7 @@ use gpui::{Context, Entity, IntoElement, ParentElement, Render, Window};
 use totemui::{Binding, Button, ButtonOm, Face, Live, LiveState, Time, Value};
 
 use super::Specimen;
-use crate::chrome::{Menu, stack, status};
+use crate::chrome::{Menu, specimen, stack, status};
 use crate::shared::Shared;
 
 pub struct ButtonSpecimen {
@@ -42,7 +42,7 @@ impl Render for ButtonSpecimen {
             .om(om);
         stack()
             .child(self.menu.clone())
-            .child(trigger)
+            .child(specimen(trigger))
             .child(status(format!("FIRES {}", self.fires)))
     }
 }

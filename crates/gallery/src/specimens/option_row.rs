@@ -2,7 +2,7 @@ use gpui::{Context, Entity, IntoElement, ParentElement, Render, Window, prelude:
 use totemui::{Binding, Face, Label, OptionRow, OptionRowOm, Sparkline, Tone, Value, prelude::*};
 
 use super::Specimen;
-use crate::chrome::{Menu, choices, named, setting, stack, status};
+use crate::chrome::{Menu, choices, named, setting, specimen, stack, status};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy)]
@@ -78,7 +78,7 @@ impl Render for OptionRowSpecimen {
                 });
                 stack.child(setting("zero", "CONFIDENCE 0", self.no_confidence, change))
             })
-            .child(row)
+            .child(specimen(row))
             .child(status(word))
     }
 }

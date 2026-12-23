@@ -160,6 +160,7 @@ impl<R: 'static> Shell<R> {
             .flex_col()
             .flex_none()
             .items_start()
+            .max_w_full()
             .font_family(theme.font.clone())
             .text_size(px(FONT_SIZE))
             .line_height(px(LINE_HEIGHT))
@@ -171,6 +172,7 @@ impl<R: 'static> Shell<R> {
                 div()
                     .flex()
                     .items_center()
+                    .max_w_full()
                     .when_some(leading, |row, leading| {
                         row.child(div().flex().items_center().mr(gap).child(leading))
                     })

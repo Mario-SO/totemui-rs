@@ -5,7 +5,7 @@ use totemui::{
 };
 
 use super::Specimen;
-use crate::chrome::{Menu, choices, named, stack};
+use crate::chrome::{Menu, choices, named, specimen, stack};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -148,7 +148,7 @@ impl Render for FaderSpecimen {
             )
             .child(self.menu.clone())
             .child(div().flex().flex_wrap().children(rows))
-            .child(fader)
+            .child(specimen(fader))
             .child(output)
     }
 }

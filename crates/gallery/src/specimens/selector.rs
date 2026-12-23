@@ -2,7 +2,7 @@ use gpui::{Context, Entity, IntoElement, ParentElement, Render, SharedString, Wi
 use totemui::{Binding, Selector, SelectorOm, SelectorOption, Sparkline, Value};
 
 use super::Specimen;
-use crate::chrome::{Menu, choices, named, stack};
+use crate::chrome::{Menu, choices, named, specimen, stack};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy)]
@@ -73,6 +73,6 @@ impl Render for SelectorSpecimen {
         stack()
             .child(choices("Choice", self.choice, choose))
             .child(self.menu.clone())
-            .child(source)
+            .child(specimen(source))
     }
 }

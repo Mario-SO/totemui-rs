@@ -15,6 +15,11 @@ pub fn stack() -> Div {
     div().flex().flex_col().items_start().gap(px(6.0)).w_full()
 }
 
+/// Set a signal apart from the switches above it.
+pub fn specimen(component: impl IntoElement) -> impl IntoElement {
+    div().mt(px(6.0)).child(component)
+}
+
 /// A line of muted text below a component.
 pub fn status(text: impl Into<SharedString>) -> impl IntoElement {
     Label::new(text).tone(Tone::Muted).tracking(1.0)

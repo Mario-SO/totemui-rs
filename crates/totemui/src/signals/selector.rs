@@ -445,7 +445,7 @@ impl RenderOnce for Selector {
             .aria_label(self.label.clone())
             .map(|group| {
                 if self.wrap {
-                    group.flex().flex_wrap()
+                    group.flex().flex_wrap().max_w_full()
                 } else {
                     group.grid().grid_cols_max_content(columns)
                 }
@@ -502,6 +502,7 @@ impl RenderOnce for Selector {
             .flex()
             .flex_col()
             .items_start()
+            .min_w_0()
             .gap(Theme::of(cx).gap)
             .children(label)
             .child(group)
