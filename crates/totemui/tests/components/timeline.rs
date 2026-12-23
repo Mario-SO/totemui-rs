@@ -2,7 +2,7 @@
 
 use std::time::SystemTime;
 
-use gpui::TestAppContext;
+use gpui::{TestAppContext, prelude::*};
 use totemui::{
     EventLanes, EventLanesOm, LaneDensity, LaneEvent, LanePlayhead, LaneTrack, MarkerShape,
     Playhead, PlayheadOm, PlayheadTreatment, TimeAxis, TimeAxisOm, TimeAxisTicks, prelude::*,
@@ -74,4 +74,17 @@ fn every_playhead_is_an_image(cx: &mut TestAppContext) {
         });
         assert_eq!(cx.aria("Playhead")["role"], "Image");
     }
+}
+
+#[gpui::test]
+fn lane_labels_take_the_width_they_are_given(cx: &mut TestAppContext) {
+    let cx = mount(cx, |_, _| {
+        let lanes = lanes().length(100.0).label_width(44.0);
+        gpui::div()
+            .flex_none()
+            .debug_selector(|| "lanes".into())
+            .child(lanes)
+    });
+    let bounds = cx.debug_bounds("lanes").unwrap();
+    assert_eq!(bounds.size.width, gpui::px(144.0));
 }

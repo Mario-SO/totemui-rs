@@ -5,7 +5,7 @@ use super::Specimen;
 use crate::chrome::{Menu, StartsWith, choices, named, setting, stack};
 use crate::shared::Shared;
 
-named!(PanelTitleStyle { Tab, Caption });
+named!(PanelTitleStyle { Tab, Caption, Bar });
 
 pub struct PanelSpecimen {
     shared: Entity<Shared>,

@@ -3,8 +3,8 @@
 use gpui::{Bounds, Pixels, TestAppContext, VisualTestContext, div, prelude::*, px, size};
 use totemui::{
     Chip, Controls, ControlsLayout, Face, FaceKey, FaceKeys, FaceKeysLayout, Header, HeaderOm,
-    HeaderReadouts, Label, Panel, PanelOm, Part, Status, StatusFooter, StatusItem, StatusOm,
-    Supplied, prelude::*,
+    HeaderReadouts, Label, Panel, PanelOm, PanelTitleStyle, Part, Status, StatusFooter, StatusItem,
+    StatusOm, Supplied, prelude::*,
 };
 
 use crate::support::{Hands, mount};
@@ -76,6 +76,35 @@ fn a_panel_shows_its_children_until_told_not_to(cx: &mut TestAppContext) {
     };
     assert!(shown(cx, custom, "PAN OFF"));
     assert!(!shown(cx, custom, "CHILD"));
+}
+
+#[gpui::test]
+fn a_filling_panel_takes_the_room_it_is_given(cx: &mut TestAppContext) {
+    for style in [PanelTitleStyle::Tab, PanelTitleStyle::Bar] {
+        let cx: &mut VisualTestContext = mount(cx, move |_, _| {
+            let content = div()
+                .debug_selector(|| "content".into())
+                .h(px(10.0))
+                .w_full();
+            let child = div().size_full().child(content);
+            let panel = Panel::new("PAN").title_style(style).fill(true).child(child);
+            div().flex().w(px(300.0)).h(px(200.0)).child(panel)
+        });
+        let content = cx.debug_bounds("content").unwrap();
+        assert_eq!(content.origin, gpui::point(px(3.0), px(17.0)));
+        assert_eq!(content.size.width, px(294.0));
+    }
+}
+
+#[gpui::test]
+fn chips_are_as_wide_as_they_are_told(cx: &mut TestAppContext) {
+    let chip = |cx: &mut TestAppContext, width| {
+        measure(cx, move || Chip::new("TGT", "A1").min_width(width))
+    };
+    assert_eq!(chip(cx, 210.0).size.width, px(210.0));
+    assert!(chip(cx, 0.0).size.width < px(60.0));
+    let status = measure(cx, || Status::new([("A", 1)]).min_width(210.0));
+    assert_eq!(status.size.width, px(210.0));
 }
 
 #[gpui::test]

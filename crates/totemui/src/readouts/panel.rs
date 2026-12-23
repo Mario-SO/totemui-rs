@@ -16,6 +16,8 @@ pub enum PanelTitleStyle {
     Tab,
     /// Muted text.
     Caption,
+    /// Dark text on a bright bar across the top.
+    Bar,
 }
 
 /// What a [`Panel`] shows.
@@ -95,6 +97,13 @@ impl Panel {
         self
     }
 
+    /// Take all the room of the element it is in, for panels laid side by side. The content then
+    /// starts closer to the title.
+    pub fn fill(mut self, fill: bool) -> Self {
+        self.shell.fill = fill;
+        self
+    }
+
     /// Set the optional parts.
     pub fn om(mut self, om: PanelOm) -> Self {
         self.om = om;
@@ -121,11 +130,18 @@ impl Readout for Panel {}
 impl RenderOnce for Panel {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::of(cx);
+        let fill = self.shell.fill;
         let reading = self.reading;
         let title = Text::new(reading.title.clone()).tracking(TIGHT);
         let title = match reading.title_style {
             PanelTitleStyle::Tab => div()
                 .w(title.boxed(4.0, &theme, window))
+                .px(px(2.0))
+                .bg(theme.paper)
+                .text_color(theme.ink)
+                .child(title),
+            PanelTitleStyle::Bar => div()
+                .w_full()
                 .px(px(2.0))
                 .bg(theme.paper)
                 .text_color(theme.ink)
@@ -150,10 +166,16 @@ impl RenderOnce for Panel {
             .border(px(1.0))
             .border_color(theme.line)
             .bg(theme.ink)
+            .when(fill, |panel| panel.flex_1().min_w_0())
             .child(title.flex_none().py(px(1.0)).line_height(px(11.0)))
             .when_some(content, |panel, content| {
                 // A readout in a line of text sits a pixel below its top.
-                panel.child(div().mt(px(5.0)).mx(px(2.0)).mb(px(2.0)).child(content))
+                let content = div().child(content);
+                panel.child(if fill {
+                    content.self_stretch().mt(px(2.0)).mx(px(1.0)).mb(px(1.0))
+                } else {
+                    content.mt(px(5.0)).mx(px(2.0)).mb(px(2.0))
+                })
             });
         let announcement = Announcement::new(Role::Group, reading.title.clone());
         self.shell

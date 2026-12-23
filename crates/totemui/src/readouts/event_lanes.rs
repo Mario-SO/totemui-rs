@@ -199,6 +199,7 @@ pub struct EventLanes {
     window: Interval,
     density: LaneDensity,
     length: f32,
+    label_width: f32,
     om: EventLanesOm,
     shell: Shell<EventLanesReading>,
 }
@@ -211,6 +212,7 @@ impl EventLanes {
             window: window.into(),
             density: LaneDensity::Full,
             length: 174.0,
+            label_width: 26.0,
             om: EventLanesOm::new(),
             shell: Shell::default(),
         }
@@ -225,6 +227,12 @@ impl EventLanes {
     /// The width of the plot in pixels, without its labels. The default is 174.
     pub fn length(mut self, length: f32) -> Self {
         self.length = length;
+        self
+    }
+
+    /// The width of the labels in pixels. The default, 26, has room for three characters.
+    pub fn label_width(mut self, label_width: f32) -> Self {
+        self.label_width = label_width;
         self
     }
 
@@ -344,7 +352,7 @@ impl RenderOnce for EventLanes {
             };
             div()
                 .flex_none()
-                .w(px(26.0))
+                .w(px(self.label_width))
                 .overflow_hidden()
                 .children(reading.tracks.iter().map(label))
         };

@@ -6,6 +6,9 @@ use crate::internal::frame::{Announcement, Readout, Regions, Shell};
 use crate::readouts::{Label, Quantity, Treatment, Value};
 use crate::types::Tone;
 
+/// The least width of a chip, and of a list of them.
+pub(crate) const CHIP_WIDTH: f32 = 144.0;
+
 /// What a [`Chip`] shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChipReading {
@@ -27,6 +30,7 @@ pub struct ChipReading {
 #[derive(IntoElement)]
 pub struct Chip {
     reading: ChipReading,
+    min_width: f32,
     shell: Shell<ChipReading>,
 }
 
@@ -39,6 +43,7 @@ impl Chip {
                 value: value.into(),
                 treatment: Treatment::Inverse,
             },
+            min_width: CHIP_WIDTH,
             shell: Shell::default(),
         }
     }
@@ -46,6 +51,13 @@ impl Chip {
     /// How the value stands out.
     pub fn treatment(mut self, treatment: Treatment) -> Self {
         self.reading.treatment = treatment;
+        self
+    }
+
+    /// The least width in pixels. The value sits at its end. Without one it is 144, and with zero
+    /// the chip is as wide as its words.
+    pub fn min_width(mut self, min_width: f32) -> Self {
+        self.min_width = min_width;
         self
     }
 }
@@ -72,7 +84,8 @@ impl RenderOnce for Chip {
             .flex()
             .justify_between()
             .items_start()
-            .min_w(px(144.0))
+            .gap(px(8.0))
+            .min_w(px(self.min_width))
             .h(px(15.0))
             .child(Label::new(label).tone(Tone::Muted))
             .child(

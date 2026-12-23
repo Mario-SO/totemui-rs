@@ -5,6 +5,7 @@ use gpui::{App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Wi
 use crate::internal::frame::{Announcement, Readout, Regions, Shell};
 use crate::internal::part::Supplied;
 use crate::internal::text::{TIGHT, Text};
+use crate::readouts::chip::CHIP_WIDTH;
 use crate::readouts::{Chip, Quantity, Treatment};
 use crate::theme::Theme;
 
@@ -91,6 +92,7 @@ impl StatusOm {
 #[derive(IntoElement)]
 pub struct Status {
     reading: StatusReading,
+    min_width: f32,
     om: StatusOm,
     shell: Shell<StatusReading>,
 }
@@ -103,6 +105,7 @@ impl Status {
                 items: items.into_iter().map(Into::into).collect(),
                 treatment: Treatment::Inverse,
             },
+            min_width: CHIP_WIDTH,
             om: StatusOm::new(),
             shell: Shell::default(),
         }
@@ -111,6 +114,12 @@ impl Status {
     /// How the values stand out.
     pub fn treatment(mut self, treatment: Treatment) -> Self {
         self.reading.treatment = treatment;
+        self
+    }
+
+    /// The least width in pixels. The values sit at its end. Without one it is 144.
+    pub fn min_width(mut self, min_width: f32) -> Self {
+        self.min_width = min_width;
         self
     }
 
@@ -141,7 +150,9 @@ impl RenderOnce for Status {
             .map(|item| format!("{} {}", item.label, item.value.text()))
             .collect();
         let chips = reading.items.iter().map(|item| {
-            Chip::new(item.label.clone(), item.value.clone()).treatment(reading.treatment)
+            Chip::new(item.label.clone(), item.value.clone())
+                .treatment(reading.treatment)
+                .min_width(self.min_width)
         });
         let parameters = div()
             .flex()
@@ -167,7 +178,7 @@ impl RenderOnce for Status {
         let footer = self.om.footer.render(&reading, lines, window, cx);
 
         let core = div()
-            .min_w(px(144.0))
+            .min_w(px(self.min_width))
             .child(parameters)
             .children(footer.map(|footer| {
                 div()

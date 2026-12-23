@@ -20,6 +20,8 @@ pub struct Shell<R> {
     leading: Option<Region<R>>,
     trailing: Option<Region<R>>,
     below: Option<Region<R>>,
+    /// Whether the core takes all the room there is.
+    pub(crate) fill: bool,
 }
 
 impl<R> Default for Shell<R> {
@@ -31,6 +33,7 @@ impl<R> Default for Shell<R> {
             leading: None,
             trailing: None,
             below: None,
+            fill: false,
         }
     }
 }
@@ -155,6 +158,7 @@ impl<R: 'static> Shell<R> {
     ) -> Div {
         let theme = Theme::of(cx);
         let gap = theme.gap;
+        let fill = self.fill;
         let mut place = |draw: Option<Region<R>>| -> Option<AnyElement> {
             draw.map(|draw| draw(reading, window, cx))
         };
@@ -169,6 +173,7 @@ impl<R: 'static> Shell<R> {
             .flex_none()
             .items_start()
             .max_w_full()
+            .when(fill, |frame| frame.size_full())
             .font_family(theme.font.clone())
             .text_size(px(FONT_SIZE))
             .line_height(px(LINE_HEIGHT))
@@ -181,6 +186,7 @@ impl<R: 'static> Shell<R> {
                     .flex()
                     .items_center()
                     .max_w_full()
+                    .when(fill, |row| row.w_full().flex_1().items_stretch())
                     .when_some(leading, |row, leading| {
                         row.child(div().flex().items_center().mr(gap).child(leading))
                     })

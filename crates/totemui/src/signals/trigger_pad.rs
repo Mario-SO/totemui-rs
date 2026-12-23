@@ -107,6 +107,7 @@ pub struct TriggerPad {
     id: ElementId,
     action: SharedString,
     shortcut: Option<SharedString>,
+    width: f32,
     disabled: bool,
     on_hit: Option<Handler<TriggerPadHit>>,
     on_release: Option<Handler<TriggerPadRelease>>,
@@ -121,6 +122,7 @@ impl TriggerPad {
             id: id.into(),
             action: action.into(),
             shortcut: None,
+            width: SIDE,
             disabled: false,
             on_hit: None,
             on_release: None,
@@ -132,6 +134,12 @@ impl TriggerPad {
     /// Another key that strikes the pad while it has focus, such as `K`.
     pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
         self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    /// The width in pixels, for a longer word than the 64 of a square pad have room for.
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = width;
         self
     }
 
@@ -263,13 +271,17 @@ impl Striker {
     }
 }
 
-/// The corners of the face, with arms `arm` pixels long.
-fn corners(pen: &mut Pen, arm: f32, color: gpui::Hsla) {
+/// The side of a pad, and what lies around its face.
+const SIDE: f32 = 64.0;
+const MARGIN: f32 = 10.0;
+
+/// The corners of a face `width` pixels wide, with arms `arm` pixels long.
+fn corners(pen: &mut Pen, width: f32, arm: f32, color: gpui::Hsla) {
     for y in [0.0, 53.0] {
         pen.rect(0.0, y, arm, 1.0, color);
-        pen.rect(54.0 - arm, y, arm, 1.0, color);
+        pen.rect(width - arm, y, arm, 1.0, color);
     }
-    for x in [0.0, 53.0] {
+    for x in [0.0, width - 1.0] {
         pen.rect(x, 1.0, 1.0, arm - 1.0, color);
         pen.rect(x, 54.0 - arm, 1.0, arm - 1.0, color);
     }
@@ -373,18 +385,21 @@ impl RenderOnce for TriggerPad {
             _ => (theme.panel, theme.paper, Some((6.0, theme.pink))),
         };
         let edge = theme.line;
-        let face = drawing(54.0, 56.0, move |pen, _| {
-            pen.rect(0.0, 0.0, 54.0, 54.0, fill);
+        let width = self.width.round().max(SIDE);
+        let wide = width - MARGIN;
+        let face = drawing(wide, 56.0, move |pen, _| {
+            pen.rect(0.0, 0.0, wide, 54.0, fill);
             if let Some((arm, color)) = corner {
-                pen.outline(0.0, 0.0, 54.0, 54.0, edge);
-                pen.rect(0.0, 54.0, 54.0, 2.0, edge);
-                corners(pen, arm, color);
+                pen.outline(0.0, 0.0, wide, 54.0, edge);
+                pen.rect(0.0, 54.0, wide, 2.0, edge);
+                corners(pen, wide, arm, color);
             }
         });
         let button = div()
             .relative()
             .flex_none()
-            .size(px(64.0))
+            .w(px(width))
+            .h(px(SIDE))
             .when(hovered && !active, |button| button.bg(theme.panel))
             .child(
                 div()
@@ -398,7 +413,7 @@ impl RenderOnce for TriggerPad {
                             .absolute()
                             .top(px(21.0))
                             .left(px(3.0))
-                            .w(px(48.0))
+                            .w(px(wide - 6.0))
                             .flex()
                             .justify_center()
                             // Half the space after the last glyph, to center the others.

@@ -171,3 +171,19 @@ fn zero_is_a_reading_like_any_other(cx: &mut TestAppContext) {
     assert_eq!(cx.aria("Last pressure")["numeric_value"], 0.0);
     assert_eq!(cx.aria("HIT false")["role"], "Label");
 }
+
+#[gpui::test]
+fn a_wide_pad_can_be_struck_near_its_end(cx: &mut TestAppContext) {
+    let log = Log::new();
+    let hits = log.clone();
+    let cx = mount(cx, move |_, _| {
+        let hits = hits.clone();
+        TriggerPad::new("hit", "CAPTURE")
+            .width(72.0)
+            .on_hit(move |_, _, _| hits.push(()))
+    });
+    cx.click(70.0, 30.0);
+    assert_eq!(log.take().len(), 1);
+    cx.click(74.0, 30.0);
+    assert!(log.take().is_empty());
+}
