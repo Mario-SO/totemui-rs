@@ -6,7 +6,7 @@ Pixel-sharp instrument controls and readouts for native Rust apps, on [GPUI](htt
 
 **[TOTEMui](https://github.com/iltimasd/totemui) is the work of Iltimas Doha**, who created the concept, design and components for Svelte 5. This is an unofficial community port, made from [TOTEMui for React](https://github.com/Mario-SO/totemui-react).
 
-> **Status:** the port is under way, and the crate is not on crates.io yet. The [checklist](docs/PORTING.md#checklist) shows which components are done.
+> **Status:** all 60 components are ported. The crate is not on crates.io yet, so depend on this repository.
 
 ## Quickstart
 
@@ -14,7 +14,7 @@ Pixel-sharp instrument controls and readouts for native Rust apps, on [GPUI](htt
 [dependencies]
 gpui = "0.3"
 gpui_platform = { version = "0.3", features = ["font-kit", "wayland", "x11"] }
-totemui = { path = "../totemui-rs/crates/totemui" }
+totemui = { git = "https://github.com/Mario-SO/totemui-rs" }
 ```
 
 Give a `Fader` and a `Meter` the same number. Drag the diamond, or focus it and use the arrow keys.
