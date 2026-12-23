@@ -137,6 +137,14 @@ impl Menu {
     pub fn on(&self, name: &str) -> bool {
         self.parts.iter().any(|&(part, on)| part == name && on)
     }
+
+    /// Turn every part off.
+    pub fn turn_off(&mut self, cx: &mut Context<Self>) {
+        for (_, on) in &mut self.parts {
+            *on = false;
+        }
+        cx.notify();
+    }
 }
 
 /// Start a menu with some of its parts on.

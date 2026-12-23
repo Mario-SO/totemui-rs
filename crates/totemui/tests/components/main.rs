@@ -9,6 +9,7 @@
 
 mod support;
 
+mod alert;
 mod bindings;
 mod button;
 mod chat_output;

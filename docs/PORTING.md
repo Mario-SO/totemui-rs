@@ -127,7 +127,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `Chart` | `chart` | `src/lib/readouts/Chart.tsx` | [`chart.rs`](../crates/totemui/src/readouts/chart.rs) |
 | ⬜ | `Waveform` | `wave` | `src/lib/readouts/Waveform.tsx` | [`waveform.rs`](../crates/totemui/src/readouts/waveform.rs) |
 | ⬜ | `Heatmap` | `heat` | `src/lib/readouts/Heatmap.tsx` | [`heatmap.rs`](../crates/totemui/src/readouts/heatmap.rs) |
-| ⬜ | `Alert` | `alert` | `src/lib/readouts/Alert.tsx` | [`alert.rs`](../crates/totemui/src/readouts/alert.rs) |
+| ✅ | `Alert` | `alert` | `src/lib/readouts/Alert.tsx` | [`alert.rs`](../crates/totemui/src/readouts/alert.rs) |
 | ⬜ | `Dialog` | `dlg` | `src/lib/readouts/Dialog.tsx` | [`dialog.rs`](../crates/totemui/src/readouts/dialog.rs) |
 
 ### Helpers

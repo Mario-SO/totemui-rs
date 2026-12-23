@@ -92,6 +92,7 @@ impl ButtonOm {
 pub struct Button {
     id: ElementId,
     action: SharedString,
+    name: Option<SharedString>,
     disabled: bool,
     on_click: Option<Handler<ClickEvent>>,
     om: ButtonOm,
@@ -104,6 +105,7 @@ impl Button {
         Self {
             id: id.into(),
             action: action.into(),
+            name: None,
             disabled: false,
             on_click: None,
             om: ButtonOm::new(),
@@ -129,6 +131,12 @@ impl Button {
     /// Set the optional parts.
     pub fn om(mut self, om: ButtonOm) -> Self {
         self.om = om;
+        self
+    }
+
+    /// Tell assistive technology what a button does whose action is only a sign.
+    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
         self
     }
 }
@@ -181,7 +189,7 @@ impl RenderOnce for Button {
         let button = control
             .attach(button, cx)
             .role(Role::Button)
-            .aria_label(reading.action.clone())
+            .aria_label(self.name.unwrap_or_else(|| reading.action.clone()))
             .when(!self.disabled, |button| {
                 button
                     .on_key_down(claim_activation)
