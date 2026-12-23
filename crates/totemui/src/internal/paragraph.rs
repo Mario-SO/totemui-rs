@@ -42,7 +42,7 @@ impl Paragraph {
 /// Split `text`, which has no newlines, into lines at most `width` wide. `end` is how far along
 /// an unbroken line a character that starts at a byte ends. Spaces at the end of a line may stick
 /// out.
-pub(crate) fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Range<usize>> {
+fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Range<usize>> {
     let mut lines = Vec::new();
     let (mut start, mut start_x) = (0, 0.0);
     // The place after the last space, which is where the next word starts.
@@ -68,6 +68,28 @@ pub(crate) fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Ra
     lines
 }
 
+/// Split `line`, the shape of `text`, into lines at most `width` wide.
+pub(crate) fn break_line(
+    text: &str,
+    line: &ShapedLine,
+    width: Pixels,
+    tracking: f32,
+) -> Vec<Range<usize>> {
+    let ends: Vec<(usize, f32)> = text
+        .char_indices()
+        .enumerate()
+        .map(|(index, (at, letter))| {
+            let x = line.x_for_index(at + letter.len_utf8());
+            (at, f32::from(x) + tracking * (index + 1) as f32)
+        })
+        .collect();
+    let end = |at| {
+        let index = ends.partition_point(|(start, _)| *start < at);
+        ends[index].1
+    };
+    wrap(text, width.into(), end)
+}
+
 fn shape_lines(
     text: &str,
     width: Option<Pixels>,
@@ -78,25 +100,15 @@ fn shape_lines(
     let mut lines = Vec::new();
     for text in text.split('\n') {
         let line = shape_in(text.to_string().into(), style, window);
-        let Some(width) = width.filter(|width| tracked_width(&line, tracking) > *width) else {
-            lines.push(line);
-            continue;
-        };
-        let ends: Vec<(usize, f32)> = text
-            .char_indices()
-            .enumerate()
-            .map(|(index, (at, letter))| {
-                let x = line.x_for_index(at + letter.len_utf8());
-                (at, f32::from(x) + tracking * (index + 1) as f32)
-            })
-            .collect();
-        let end = |at| {
-            let index = ends.partition_point(|(start, _)| *start < at);
-            ends[index].1
-        };
-        for range in wrap(text, width.into(), end) {
-            let text = text[range].trim_end_matches(' ').to_string();
-            lines.push(shape_in(text.into(), style, window));
+        let ranges = width.map(|width| break_line(text, &line, width, tracking));
+        match ranges {
+            Some(ranges) if ranges.len() > 1 => {
+                lines.extend(ranges.into_iter().map(|range| {
+                    let text = text[range].trim_end_matches(' ').to_string();
+                    shape_in(text.into(), style, window)
+                }));
+            }
+            _ => lines.push(line),
         }
     }
     lines

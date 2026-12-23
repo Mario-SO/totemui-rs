@@ -11,6 +11,7 @@ mod support;
 
 mod bindings;
 mod button;
+mod chat_output;
 mod command_menu;
 mod counter;
 mod encoder;

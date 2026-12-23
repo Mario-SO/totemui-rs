@@ -117,7 +117,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `DataTag` | `dtag` | `src/lib/readouts/DataTag.tsx` | [`data_tag.rs`](../crates/totemui/src/readouts/data_tag.rs) |
 | ⬜ | `Blip` | `blip` | `src/lib/readouts/Blip.tsx` | [`blip.rs`](../crates/totemui/src/readouts/blip.rs) |
 | ✅ | `Controls` | `ctrl` | `src/lib/readouts/Controls.tsx` | [`controls.rs`](../crates/totemui/src/readouts/controls.rs) |
-| ⬜ | `ChatOutput` | `chat` | `src/lib/readouts/ChatOutput.tsx` | [`chat_output.rs`](../crates/totemui/src/readouts/chat_output.rs) |
+| ✅ | `ChatOutput` | `chat` | `src/lib/readouts/ChatOutput.tsx` | [`chat_output.rs`](../crates/totemui/src/readouts/chat_output.rs) |
 | ⬜ | `Spectrum` | `spec` | `src/lib/readouts/Spectrum.tsx` | [`spectrum.rs`](../crates/totemui/src/readouts/spectrum.rs) |
 | ⬜ | `Log` | `log` | `src/lib/readouts/Log.tsx` | [`log.rs`](../crates/totemui/src/readouts/log.rs) |
 | ⬜ | `Table` | `table` | `src/lib/readouts/Table.tsx` | [`table.rs`](../crates/totemui/src/readouts/table.rs) |
