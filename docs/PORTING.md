@@ -40,7 +40,11 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | Forced colors | None. Set a `Theme` with the contrast you need |
 | `aria-label` on a readout | `.id("level").aria_label("INPUT LEVEL")`. GPUI needs an id to describe an element, so a readout without one is silent |
 | `aria-disabled` | GPUI 0.3 has no such state. A disabled control leaves the tab order and offers no actions |
-| Text selection | None. GPUI's text elements cannot be selected |
+| Text selection | Only in `TextInput` and `CommandMenu`. GPUI's text elements cannot be selected |
+| A native text field | Drawn and edited by the library, with the platform's own keys, clipboard and input methods. There is no context menu, spell checker or autofill. Assistive technology reads the text, but GPUI 0.3 cannot tell it where the caret is or let it set the text |
+| `placeholder`, `maxLength`, `autoFocus`, `onFocus`, `onBlur`, `onSelectionChange` on a `TextInput` | `.placeholder(…)`, `.max_length(…)`, `.auto_focus(true)`, `.on_focus_change(…)`, `.on_selection_change(…)`. A selection is a range of bytes |
+| A shortcut without ⌘ or Ctrl while typing | The same: `Bindings` leaves such keys to the field |
+| Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
 | A thrown `RangeError` | A panic that names the component. Each type lists its conditions under "Panics" |
 
@@ -62,7 +66,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `Fader` | `fader` | `src/lib/signals/Fader.tsx` | [`fader.rs`](../crates/totemui/src/signals/fader.rs) |
 | ✅ | `Encoder` | `enc` | `src/lib/signals/Encoder.tsx` | [`encoder.rs`](../crates/totemui/src/signals/encoder.rs) |
 | ⬜ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
-| ⬜ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
+| ✅ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
 | ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |
 | ✅ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
 | ⬜ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
@@ -76,7 +80,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `Tabs` | `tabs` | `src/lib/signals/Tabs.tsx` | [`tabs.rs`](../crates/totemui/src/signals/tabs.rs) |
 | ⬜ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
 | ⬜ | `Envelope` | `env` | `src/lib/signals/Envelope.tsx` | [`envelope.rs`](../crates/totemui/src/signals/envelope.rs) |
-| ⬜ | `CommandMenu` | `cmd` | `src/lib/signals/CommandMenu.tsx` | [`command_menu.rs`](../crates/totemui/src/signals/command_menu.rs) |
+| ✅ | `CommandMenu` | `cmd` | `src/lib/signals/CommandMenu.tsx` | [`command_menu.rs`](../crates/totemui/src/signals/command_menu.rs) |
 | ⬜ | `Piano` | `piano` | `src/lib/signals/Piano.tsx` | [`piano.rs`](../crates/totemui/src/signals/piano.rs) |
 
 ### Readouts
@@ -93,7 +97,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `Meter` | `meter` | `src/lib/readouts/Meter.tsx` | [`meter.rs`](../crates/totemui/src/readouts/meter.rs) |
 | ✅ | `Sparkline` | `spark` | `src/lib/readouts/Sparkline.tsx` | [`sparkline.rs`](../crates/totemui/src/readouts/sparkline.rs) |
 | ⬜ | `MovementTrail` | `trail` | `src/lib/readouts/MovementTrail.tsx` | [`movement_trail.rs`](../crates/totemui/src/readouts/movement_trail.rs) |
-| ⬜ | `Counter` | `count` | `src/lib/readouts/Counter.tsx` | [`counter.rs`](../crates/totemui/src/readouts/counter.rs) |
+| ✅ | `Counter` | `count` | `src/lib/readouts/Counter.tsx` | [`counter.rs`](../crates/totemui/src/readouts/counter.rs) |
 | ✅ | `Delta` | `delta` | `src/lib/readouts/Delta.tsx` | [`delta.rs`](../crates/totemui/src/readouts/delta.rs) |
 | ✅ | `Panel` | `panel` | `src/lib/readouts/Panel.tsx` | [`panel.rs`](../crates/totemui/src/readouts/panel.rs) |
 | ✅ | `Header` | `head` | `src/lib/readouts/Header.tsx` | [`header.rs`](../crates/totemui/src/readouts/header.rs) |

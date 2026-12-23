@@ -11,6 +11,7 @@ mod support;
 
 mod bindings;
 mod button;
+mod command_menu;
 mod counter;
 mod encoder;
 mod fader;

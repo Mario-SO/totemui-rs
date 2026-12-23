@@ -93,6 +93,8 @@ pub trait Hands {
     fn wait(&mut self, ms: u64);
     /// What assistive technology is told about the node labelled `name`.
     fn aria(&mut self, name: &str) -> Json;
+    /// The same for the only node with a role.
+    fn aria_role(&mut self, role: &str) -> Json;
     /// Whether assistive technology is told about a node labelled `name`.
     fn has(&mut self, name: &str) -> bool;
     /// The label of the node that has focus.
@@ -156,14 +158,11 @@ impl Hands for VisualTestContext {
     }
 
     fn aria(&mut self, name: &str) -> Json {
-        let tree = tree(self);
-        let nodes = tree["nodes"].as_object().unwrap();
-        nodes
-            .values()
-            .map(|node| &node["aria"])
-            .find(|aria| aria["label"] == name)
-            .unwrap_or_else(|| panic!("nothing is called {name} in {tree:#}"))
-            .clone()
+        aria(self, "label", name)
+    }
+
+    fn aria_role(&mut self, role: &str) -> Json {
+        aria(self, "role", role)
     }
 
     fn has(&mut self, name: &str) -> bool {
@@ -177,6 +176,18 @@ impl Hands for VisualTestContext {
         let node = &tree["nodes"][tree["gpui_focus"].as_str()?];
         node["aria"]["label"].as_str().map(str::to_string)
     }
+}
+
+/// The first node whose `field` is `value`.
+fn aria(cx: &mut VisualTestContext, field: &str, value: &str) -> Json {
+    let tree = tree(cx);
+    let nodes = tree["nodes"].as_object().unwrap();
+    nodes
+        .values()
+        .map(|node| &node["aria"])
+        .find(|aria| aria[field] == value)
+        .unwrap_or_else(|| panic!("no {field} is {value} in {tree:#}"))
+        .clone()
 }
 
 /// GPUI's report of the last frame's accessibility tree.
