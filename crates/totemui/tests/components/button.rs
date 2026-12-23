@@ -46,3 +46,15 @@ fn disabled_it_ignores_everything(cx: &mut TestAppContext) {
     assert!(clicks.take().is_empty());
     assert_eq!(cx.focused(), None);
 }
+
+#[gpui::test]
+fn says_what_it_switches(cx: &mut TestAppContext) {
+    let cx = mount(cx, |_, _| {
+        Button::new("size", "LG")
+            .aria_label("Large text")
+            .aria_pressed(true)
+    });
+    let aria = cx.aria("Large text");
+    assert_eq!(aria["role"], "Button");
+    assert_eq!(aria["toggled"], "True");
+}

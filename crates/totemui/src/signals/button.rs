@@ -93,6 +93,7 @@ pub struct Button {
     id: ElementId,
     action: SharedString,
     name: Option<SharedString>,
+    pressed: Option<bool>,
     disabled: bool,
     on_click: Option<Handler<ClickEvent>>,
     om: ButtonOm,
@@ -106,6 +107,7 @@ impl Button {
             id: id.into(),
             action: action.into(),
             name: None,
+            pressed: None,
             disabled: false,
             on_click: None,
             om: ButtonOm::new(),
@@ -134,9 +136,15 @@ impl Button {
         self
     }
 
-    /// Tell assistive technology what a button does whose action is only a sign.
-    pub(crate) fn named(mut self, name: impl Into<SharedString>) -> Self {
+    /// Tell assistive technology what the button does, if its action alone does not say.
+    pub fn aria_label(mut self, name: impl Into<SharedString>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    /// Tell assistive technology whether what the button switches is on.
+    pub fn aria_pressed(mut self, pressed: bool) -> Self {
+        self.pressed = Some(pressed);
         self
     }
 }
@@ -190,6 +198,9 @@ impl RenderOnce for Button {
             .attach(button, cx)
             .role(Role::Button)
             .aria_label(self.name.unwrap_or_else(|| reading.action.clone()))
+            .when_some(self.pressed, |button, pressed| {
+                button.aria_toggled(pressed.into())
+            })
             .when(!self.disabled, |button| {
                 button
                     .on_key_down(claim_activation)

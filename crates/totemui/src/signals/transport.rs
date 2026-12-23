@@ -327,7 +327,7 @@ impl RenderOnce for Transport {
         let side = |name: &'static str, sign: &'static str, command| {
             let ask = ask(command);
             Button::new(key(&id, name), sign)
-                .named(name)
+                .aria_label(name)
                 .disabled(disabled)
                 .on_click(move |_, window, cx| ask(window, cx))
         };

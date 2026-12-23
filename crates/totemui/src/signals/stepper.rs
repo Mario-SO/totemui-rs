@@ -254,11 +254,11 @@ impl RenderOnce for Stepper {
             }
         };
         let less = Button::new(key(&id, "less"), "-")
-            .named(format!("Decrease {}", reading.label))
+            .aria_label(format!("Decrease {}", reading.label))
             .disabled(disabled || value <= min)
             .on_click(change(-1.0));
         let more = Button::new(key(&id, "more"), "+")
-            .named(format!("Increase {}", reading.label))
+            .aria_label(format!("Increase {}", reading.label))
             .disabled(disabled || value >= max)
             .on_click(change(1.0));
         let shown = Value::new(format(value)).id(key(&id, "text"));

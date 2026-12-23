@@ -127,7 +127,7 @@ impl RenderOnce for Alert {
         };
         let dismiss = self.on_dismiss.map(|on_dismiss| {
             Button::new(key(&self.id, "dismiss"), "×")
-                .named(format!("Dismiss {title}"))
+                .aria_label(format!("Dismiss {title}"))
                 .on_click(move |event, window, cx| on_dismiss(event, window, cx))
         });
 
