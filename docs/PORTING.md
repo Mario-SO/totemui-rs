@@ -64,7 +64,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
 | ⬜ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
 | ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |
-| ⬜ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
+| ✅ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
 | ⬜ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
 | ✅ | `OptionRow` | `opt` | `src/lib/signals/OptionRow.tsx` | [`option_row.rs`](../crates/totemui/src/signals/option_row.rs) |
 | ⬜ | `Scrubber` | `scrub` | `src/lib/signals/Scrubber.tsx` | [`scrubber.rs`](../crates/totemui/src/signals/scrubber.rs) |

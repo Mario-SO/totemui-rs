@@ -18,3 +18,4 @@ mod parallax;
 mod readouts;
 mod selector;
 mod switch;
+mod trigger_pad;
