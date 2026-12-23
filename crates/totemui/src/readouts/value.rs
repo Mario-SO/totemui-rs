@@ -179,6 +179,14 @@ impl Value {
         self
     }
 
+    /// Say what a value is measured in, if it does not say so itself.
+    pub(crate) fn unit_or(mut self, unit: &'static str) -> Self {
+        if !self.om.unit.is_on() {
+            self.om = self.om.unit(unit);
+        }
+        self
+    }
+
     /// Say what the value is, and what it is measured in.
     pub(crate) fn captioned(mut self, prefix: &'static str, unit: Option<SharedString>) -> Self {
         self.om = ValueOm::new().prefix(prefix).unit(unit);

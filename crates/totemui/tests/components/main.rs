@@ -32,6 +32,7 @@ mod scope;
 mod scrubber;
 mod selector;
 mod step_grid;
+mod stepper;
 mod switch;
 mod table;
 mod tags;
