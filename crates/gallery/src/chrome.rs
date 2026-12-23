@@ -5,7 +5,8 @@ use gpui::{
     SharedString, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use totemui::{
-    Button, Label, OptionRow, Selector, SelectorOption, Switch, SwitchOm, Tone, prelude::*,
+    Button, Clock, Dropdown, DropdownOption, Fps, Label, OptionRow, Selector, SelectorOption,
+    Switch, SwitchOm, Tone, prelude::*,
 };
 
 use crate::shared::Shared;
@@ -93,6 +94,21 @@ pub fn setting(
     Switch::new(id, label, checked)
         .on_change(on_change)
         .leading(|reading, _, _| status(reading.label.clone()))
+}
+
+/// Picks how often what moves on screen is drawn.
+pub fn motion_picker(id: &'static str, label: &'static str, clock: &Clock, cx: &App) -> Dropdown {
+    let clock = clock.clone();
+    let rate = |fps: Fps| SharedString::from(fps.hz().to_string());
+    let rates = Fps::CHOICES.map(|fps| DropdownOption::new(rate(fps), format!("{} FPS", fps.hz())));
+    Dropdown::new(id, label, rate(clock.fps(cx)), rates)
+        .flat(true)
+        .on_change(move |id: &SharedString, _, cx| {
+            let chosen = Fps::CHOICES.into_iter().find(|fps| rate(*fps) == *id);
+            if let Some(fps) = chosen {
+                clock.set_fps(fps, cx);
+            }
+        })
 }
 
 /// The switches for a component's optional parts, and for disabling it.

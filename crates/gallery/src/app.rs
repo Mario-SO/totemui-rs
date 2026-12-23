@@ -5,8 +5,9 @@ use gpui::{
     IntoElement, KeyDownEvent, ParentElement, Render, Role, SharedString,
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
-use totemui::{Button, Dropdown, DropdownOption, Fps, Label, Marker, MarkerShape, Theme, Tone};
+use totemui::{Button, Fps, Label, Marker, MarkerShape, Theme, Tone};
 
+use crate::chrome::motion_picker;
 use crate::registry::{Entry, Stream};
 use crate::shared::Shared;
 use crate::views::{Catalog, View};
@@ -119,10 +120,6 @@ impl Gallery {
         views.extend(View::ALL.map(|view| self.tab(view.title(), Route::View(view), cx)));
 
         let clock = self.shared.read(cx).clock.clone();
-        let fps = clock.fps(cx);
-        let rate = |fps: Fps| SharedString::from(fps.hz().to_string());
-        let rates =
-            Fps::CHOICES.map(|fps| DropdownOption::new(rate(fps), format!("{} FPS", fps.hz())));
         div()
             .flex()
             .flex_none()
@@ -132,16 +129,7 @@ impl Gallery {
             .child(div().flex().items_center().gap(px(8.0)).children(legend))
             .child(div().flex().gap(px(8.0)).children(views))
             .child(div().flex_1())
-            .child(
-                Dropdown::new("fps", "Motion FPS", rate(fps), rates).on_change(
-                    move |id: &SharedString, _, cx| {
-                        let chosen = Fps::CHOICES.into_iter().find(|fps| rate(*fps) == *id);
-                        if let Some(fps) = chosen {
-                            clock.set_fps(fps, cx);
-                        }
-                    },
-                ),
-            )
+            .child(motion_picker("fps", "Catalog motion FPS", &clock, cx))
             .child(
                 Button::new("reset", "RESET")
                     .on_click(cx.listener(|gallery, _, window, cx| gallery.reset(window, cx))),

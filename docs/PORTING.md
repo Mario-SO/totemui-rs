@@ -54,6 +54,14 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | The clock a `Scope` turns by | `.clock(&clock)`. Without it the scope runs one of its own at 15 frames a second |
 | Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
+| `<dialog>` and `showModal()` | `Dialog` draws its own layer over the window, keeps Tab inside it, and returns focus. GPUI 0.3 cannot tell assistive technology that it is modal |
+| `role="alert"`, `role="status"` and `role="log"` | The same roles. GPUI 0.3 has no setting for live regions, so the platform decides what it reads aloud |
+| `autoFocus` in a `Dialog` | `.auto_focus(true)` on a `TextInput`. Otherwise the close button has focus |
+| Text as a child of `Alert` or `Dialog` | `.message(…)`, which wraps. Other children come after it |
+| A table's automatic column widths | The same for text and numbers. `TableCell::custom(width, …)` says how wide its drawing is |
+| `PointerEvent.pressure` | GPUI does not report it with a press. `TriggerPadHit::pressure` is always `None` |
+| `--tt-log-width` and the like | `.width(…)` on `Log`, `ChatOutput`, `Alert`, `Dialog` and `FaceKeys` |
+| CSS that takes the box off a `<select>` | `Dropdown::flat(true)` |
 | A thrown `RangeError` | A panic that names the component. Each type lists its conditions under "Panics" |
 
 Two more things follow from GPUI:

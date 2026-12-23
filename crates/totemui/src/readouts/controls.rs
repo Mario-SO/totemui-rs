@@ -100,6 +100,10 @@ impl RenderOnce for Controls {
         let announcement = Announcement::text(format!(
             "Palette {palette}, Motion {motion}, Variants {variants}"
         ));
+        // A control in a line of text sits a pixel below its top.
+        let control = self
+            .motion_control
+            .map(|control| div().flex().mt(px(1.0)).child(control));
         let tight = |text: SharedString| Text::new(text).tracking(TIGHT);
 
         let core = match layout {
@@ -110,8 +114,8 @@ impl RenderOnce for Controls {
                 };
                 let palette = cell(59.0, tight(palette));
                 let variants = cell(35.0, tight(variants));
-                let motion = match self.motion_control {
-                    Some(control) => div().flex_none().min_w(px(48.0)).child(control),
+                let motion = match control {
+                    Some(control) => control.flex_none().min_w(px(48.0)),
                     None => cell(48.0, Text::new(motion)),
                 };
                 div()
@@ -124,8 +128,8 @@ impl RenderOnce for Controls {
                     .child(motion)
             }
             ControlsLayout::Panel => {
-                let motion = match self.motion_control {
-                    Some(control) => control,
+                let motion = match control {
+                    Some(control) => control.into_any_element(),
                     None => tight(motion).into_any_element(),
                 };
                 let settings = [

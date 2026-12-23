@@ -106,6 +106,7 @@ pub struct Dropdown {
     options: Rc<[DropdownOption]>,
     on_change: Option<Handler<SharedString>>,
     disabled: bool,
+    flat: bool,
     om: DropdownOm,
     shell: Shell<DropdownReading>,
 }
@@ -125,6 +126,7 @@ impl Dropdown {
             options: options.into(),
             on_change: None,
             disabled: false,
+            flat: false,
             om: DropdownOm::new(),
             shell: Shell::default(),
         }
@@ -142,6 +144,12 @@ impl Dropdown {
     /// Ignore input.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Leave out the box, so that it reads as text beside other text.
+    pub fn flat(mut self, flat: bool) -> Self {
+        self.flat = flat;
         self
     }
 
@@ -350,6 +358,7 @@ impl Regions for Dropdown {
 /// The closed control: the picked option, and an arrow made of five rows.
 fn render_field(
     selected: Option<&DropdownOption>,
+    flat: bool,
     control: &Control,
     memory: &Entity<Memory>,
     window: &Window,
@@ -376,26 +385,37 @@ fn render_field(
         move |bounds, _, cx| memory.update(cx, |memory, _| memory.field = bounds),
         |_, (), _, _| (),
     );
-    let field = div()
-        .relative()
-        .flex()
-        .items_center()
-        .max_w_full()
-        .h(px(27.0))
-        .pl(px(8.0))
-        .pr(px(27.0))
-        .border(px(1.0))
-        .border_color(edge)
-        .bg(fill)
-        .child(
-            div()
-                .flex()
-                .min_w_0()
-                .child(Text::new(text).lowered().truncate()),
-        )
-        .child(arrow.absolute().right(px(8.0)).top(px(10.0)))
-        // The border is outside the box that this fills.
-        .child(measure.absolute().inset(px(-1.0)));
+    let text = Text::new(text).truncate();
+    let field = div().relative().flex().items_center().max_w_full();
+    let field = if flat {
+        let color = if control.hovered() {
+            theme.paper
+        } else {
+            theme.blue
+        };
+        field
+            .h(px(13.0))
+            .pr(px(14.0))
+            .child(div().flex().min_w_0().child(text.color(color)))
+            .child(arrow.absolute().right_0().top(px(4.0)))
+            .child(measure.absolute().inset_0())
+            .when(control.focus_visible(window), |field| {
+                let ring = div().absolute().inset(px(-3.0));
+                field.child(ring.border(px(1.0)).border_color(theme.blue))
+            })
+    } else {
+        field
+            .h(px(27.0))
+            .pl(px(8.0))
+            .pr(px(27.0))
+            .border(px(1.0))
+            .border_color(edge)
+            .bg(fill)
+            .child(div().flex().min_w_0().child(text.lowered()))
+            .child(arrow.absolute().right(px(8.0)).top(px(10.0)))
+            // The border is outside the box that this fills.
+            .child(measure.absolute().inset(px(-1.0)))
+    };
     control.attach(field, cx)
 }
 
@@ -486,7 +506,7 @@ impl RenderOnce for Dropdown {
         }
 
         let text = self.label.clone();
-        let field = render_field(selected.as_ref(), &control, &memory, window, cx)
+        let field = render_field(selected.as_ref(), self.flat, &control, &memory, window, cx)
             .role(Role::ComboBox)
             .aria_label(self.label.clone())
             .aria_expanded(open)
