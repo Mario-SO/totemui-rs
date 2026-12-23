@@ -1,7 +1,7 @@
 //! Values that several specimens show at once: move the fader, and the meter follows.
 
 use gpui::{App, Context, SharedString};
-use totemui::{Clock, Fps, Interval, LiveState, Point};
+use totemui::{BlipKind, Clock, Fps, Interval, LiveState, Point, ScopeBlip, WheelItem};
 
 const SAMPLES: [f64; 28] = [
     38.0, 42.0, 32.0, 35.0, 48.0, 52.0, 45.0, 45.0, 60.0, 80.0, 68.0, 35.0, 18.0, 25.0, 40.0, 45.0,
@@ -28,6 +28,25 @@ const MOVEMENT: [(f64, f64); 18] = [
     (25.0, 32.0),
     (39.0, 41.0),
 ];
+
+/// The choices on every wheel, clockwise from the top.
+pub fn directions() -> [WheelItem; 8] {
+    [
+        "fork", "hold", "expand", "cut", "reframe", "cite", "branch", "synth",
+    ]
+    .map(|id| WheelItem::new(id, id.to_uppercase()).pinned(id == "synth"))
+}
+
+/// The contacts on every scope.
+pub fn targets() -> [ScopeBlip; 5] {
+    [
+        ScopeBlip::new("01", (-30.0, 28.0), BlipKind::Plus),
+        ScopeBlip::new("02", (19.0, 15.0), BlipKind::Tick),
+        ScopeBlip::new("03", (-24.0, -7.0), BlipKind::Diamond),
+        ScopeBlip::new("04", (37.0, -25.0), BlipKind::Cross),
+        ScopeBlip::new("05", (0.0, -42.0), BlipKind::Dot),
+    ]
+}
 
 // The Transport specimen, still to be ported, is what starts and stops playback.
 #[allow(dead_code)]
@@ -89,6 +108,28 @@ impl Shared {
             self.samples.remove(0);
             self.samples.push(gain);
         }
+        cx.notify();
+    }
+
+    /// The latest position, and the one before it.
+    pub fn position(&self) -> (Point, Point) {
+        match *self.points {
+            [.., previous, point] => (point, previous),
+            [point] => (point, point),
+            [] => Default::default(),
+        }
+    }
+
+    pub fn move_to(&mut self, point: Point, cx: &mut Context<Self>) {
+        if self.points.last() != Some(&point) {
+            self.points.remove(0);
+            self.points.push(point);
+        }
+        cx.notify();
+    }
+
+    pub fn point_at(&mut self, direction: SharedString, cx: &mut Context<Self>) {
+        self.direction = direction;
         cx.notify();
     }
 

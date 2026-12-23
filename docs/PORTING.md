@@ -44,6 +44,9 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | A native text field | Drawn and edited by the library, with the platform's own keys, clipboard and input methods. There is no context menu, spell checker or autofill. Assistive technology reads the text, but GPUI 0.3 cannot tell it where the caret is or let it set the text |
 | `placeholder`, `maxLength`, `autoFocus`, `onFocus`, `onBlur`, `onSelectionChange` on a `TextInput` | `.placeholder(…)`, `.max_length(…)`, `.auto_focus(true)`, `.on_focus_change(…)`, `.on_selection_change(…)`. A selection is a range of bytes |
 | A shortcut without ⌘ or Ctrl while typing | The same: `Bindings` leaves such keys to the field |
+| The two hidden range inputs of an `XYPad` | Two sliders with nothing to see, one for each axis, over the whole pad |
+| A mark centered on a contact of a `Scope`, or a slot on its place around a `WheelSelector` | The same, rounded to a whole pixel where CSS leaves half of one |
+| The clock a `Scope` turns by | `.clock(&clock)`. Without it the scope runs one of its own at 15 frames a second |
 | Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
 | A thrown `RangeError` | A panic that names the component. Each type lists its conditions under "Panics" |
@@ -65,7 +68,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `Switch` | `switch` | `src/lib/signals/Switch.tsx` | [`switch.rs`](../crates/totemui/src/signals/switch.rs) |
 | ✅ | `Fader` | `fader` | `src/lib/signals/Fader.tsx` | [`fader.rs`](../crates/totemui/src/signals/fader.rs) |
 | ✅ | `Encoder` | `enc` | `src/lib/signals/Encoder.tsx` | [`encoder.rs`](../crates/totemui/src/signals/encoder.rs) |
-| ⬜ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
+| ✅ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
 | ✅ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
 | ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |
 | ✅ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
@@ -75,7 +78,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `RangeSelector` | `range` | `src/lib/signals/RangeSelector.tsx` | [`range_selector.rs`](../crates/totemui/src/signals/range_selector.rs) |
 | ⬜ | `Transport` | `trans` | `src/lib/signals/Transport.tsx` | [`transport.rs`](../crates/totemui/src/signals/transport.rs) |
 | ✅ | `StepGrid` | `steps` | `src/lib/signals/StepGrid.tsx` | [`step_grid.rs`](../crates/totemui/src/signals/step_grid.rs) |
-| ⬜ | `WheelSelector` | `wsel` | `src/lib/signals/WheelSelector.tsx` | [`wheel_selector.rs`](../crates/totemui/src/signals/wheel_selector.rs) |
+| ✅ | `WheelSelector` | `wsel` | `src/lib/signals/WheelSelector.tsx` | [`wheel_selector.rs`](../crates/totemui/src/signals/wheel_selector.rs) |
 | ⬜ | `Dropdown` | `drop` | `src/lib/signals/Dropdown.tsx` | [`dropdown.rs`](../crates/totemui/src/signals/dropdown.rs) |
 | ⬜ | `Tabs` | `tabs` | `src/lib/signals/Tabs.tsx` | [`tabs.rs`](../crates/totemui/src/signals/tabs.rs) |
 | ⬜ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
@@ -93,29 +96,29 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `Time` | `time` | `src/lib/readouts/Time.tsx` | [`time.rs`](../crates/totemui/src/readouts/time.rs) |
 | ✅ | `StateLamp` | `lamp` | `src/lib/readouts/StateLamp.tsx` | [`state_lamp.rs`](../crates/totemui/src/readouts/state_lamp.rs) |
 | ✅ | `Scale` | `scale` | `src/lib/readouts/Scale.tsx` | [`scale.rs`](../crates/totemui/src/readouts/scale.rs) |
-| ⬜ | `Grid` | `grid` | `src/lib/readouts/Grid.tsx` | [`grid.rs`](../crates/totemui/src/readouts/grid.rs) |
+| ✅ | `Grid` | `grid` | `src/lib/readouts/Grid.tsx` | [`grid.rs`](../crates/totemui/src/readouts/grid.rs) |
 | ✅ | `Meter` | `meter` | `src/lib/readouts/Meter.tsx` | [`meter.rs`](../crates/totemui/src/readouts/meter.rs) |
 | ✅ | `Sparkline` | `spark` | `src/lib/readouts/Sparkline.tsx` | [`sparkline.rs`](../crates/totemui/src/readouts/sparkline.rs) |
-| ⬜ | `MovementTrail` | `trail` | `src/lib/readouts/MovementTrail.tsx` | [`movement_trail.rs`](../crates/totemui/src/readouts/movement_trail.rs) |
+| ✅ | `MovementTrail` | `trail` | `src/lib/readouts/MovementTrail.tsx` | [`movement_trail.rs`](../crates/totemui/src/readouts/movement_trail.rs) |
 | ✅ | `Counter` | `count` | `src/lib/readouts/Counter.tsx` | [`counter.rs`](../crates/totemui/src/readouts/counter.rs) |
 | ✅ | `Delta` | `delta` | `src/lib/readouts/Delta.tsx` | [`delta.rs`](../crates/totemui/src/readouts/delta.rs) |
 | ✅ | `Panel` | `panel` | `src/lib/readouts/Panel.tsx` | [`panel.rs`](../crates/totemui/src/readouts/panel.rs) |
 | ✅ | `Header` | `head` | `src/lib/readouts/Header.tsx` | [`header.rs`](../crates/totemui/src/readouts/header.rs) |
 | ✅ | `Status` | `stat` | `src/lib/readouts/Status.tsx` | [`status.rs`](../crates/totemui/src/readouts/status.rs) |
 | ✅ | `Chip` | `chip` | `src/lib/readouts/Chip.tsx` | [`chip.rs`](../crates/totemui/src/readouts/chip.rs) |
-| ⬜ | `FrequencyTag` | `ftag` | `src/lib/readouts/FrequencyTag.tsx` | [`frequency_tag.rs`](../crates/totemui/src/readouts/frequency_tag.rs) |
+| ✅ | `FrequencyTag` | `ftag` | `src/lib/readouts/FrequencyTag.tsx` | [`frequency_tag.rs`](../crates/totemui/src/readouts/frequency_tag.rs) |
 | ✅ | `Marker` | `mark` | `src/lib/readouts/Marker.tsx` | [`marker.rs`](../crates/totemui/src/readouts/marker.rs) |
 | ✅ | `EventLanes` | `lane` | `src/lib/readouts/EventLanes.tsx` | [`event_lanes.rs`](../crates/totemui/src/readouts/event_lanes.rs) |
 | ✅ | `Playhead` | `play` | `src/lib/readouts/Playhead.tsx` | [`playhead.rs`](../crates/totemui/src/readouts/playhead.rs) |
 | ✅ | `TimeAxis` | `axis` | `src/lib/readouts/TimeAxis.tsx` | [`time_axis.rs`](../crates/totemui/src/readouts/time_axis.rs) |
-| ⬜ | `Callout` | `call` | `src/lib/readouts/Callout.tsx` | [`callout.rs`](../crates/totemui/src/readouts/callout.rs) |
+| ✅ | `Callout` | `call` | `src/lib/readouts/Callout.tsx` | [`callout.rs`](../crates/totemui/src/readouts/callout.rs) |
 | ✅ | `Live` | `live` | `src/lib/readouts/Live.tsx` | [`live.rs`](../crates/totemui/src/readouts/live.rs) |
-| ⬜ | `WheelSlot` | `wslot` | `src/lib/readouts/WheelSlot.tsx` | [`wheel_slot.rs`](../crates/totemui/src/readouts/wheel_slot.rs) |
-| ⬜ | `IdeaWheel` | `wheel` | `src/lib/readouts/IdeaWheel.tsx` | [`idea_wheel.rs`](../crates/totemui/src/readouts/idea_wheel.rs) |
+| ✅ | `WheelSlot` | `wslot` | `src/lib/readouts/WheelSlot.tsx` | [`wheel_slot.rs`](../crates/totemui/src/readouts/wheel_slot.rs) |
+| ✅ | `IdeaWheel` | `wheel` | `src/lib/readouts/IdeaWheel.tsx` | [`idea_wheel.rs`](../crates/totemui/src/readouts/idea_wheel.rs) |
 | ✅ | `FaceKeys` | `face` | `src/lib/readouts/FaceKeys.tsx` | [`face_keys.rs`](../crates/totemui/src/readouts/face_keys.rs) |
-| ⬜ | `Scope` | `scope` | `src/lib/readouts/Scope.tsx` | [`scope.rs`](../crates/totemui/src/readouts/scope.rs) |
-| ⬜ | `DataTag` | `dtag` | `src/lib/readouts/DataTag.tsx` | [`data_tag.rs`](../crates/totemui/src/readouts/data_tag.rs) |
-| ⬜ | `Blip` | `blip` | `src/lib/readouts/Blip.tsx` | [`blip.rs`](../crates/totemui/src/readouts/blip.rs) |
+| ✅ | `Scope` | `scope` | `src/lib/readouts/Scope.tsx` | [`scope.rs`](../crates/totemui/src/readouts/scope.rs) |
+| ✅ | `DataTag` | `dtag` | `src/lib/readouts/DataTag.tsx` | [`data_tag.rs`](../crates/totemui/src/readouts/data_tag.rs) |
+| ✅ | `Blip` | `blip` | `src/lib/readouts/Blip.tsx` | [`blip.rs`](../crates/totemui/src/readouts/blip.rs) |
 | ✅ | `Controls` | `ctrl` | `src/lib/readouts/Controls.tsx` | [`controls.rs`](../crates/totemui/src/readouts/controls.rs) |
 | ✅ | `ChatOutput` | `chat` | `src/lib/readouts/ChatOutput.tsx` | [`chat_output.rs`](../crates/totemui/src/readouts/chat_output.rs) |
 | ⬜ | `Spectrum` | `spec` | `src/lib/readouts/Spectrum.tsx` | [`spectrum.rs`](../crates/totemui/src/readouts/spectrum.rs) |

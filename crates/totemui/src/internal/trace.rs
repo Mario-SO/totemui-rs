@@ -46,7 +46,7 @@ pub(crate) struct Trace {
 }
 
 /// Round halves up, so that a trace does not depend on the sign of its slope.
-fn round(value: f64) -> i32 {
+pub(crate) fn round(value: f64) -> i32 {
     (value + 0.5).floor() as i32
 }
 

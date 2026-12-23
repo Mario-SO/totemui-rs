@@ -1,8 +1,9 @@
 //! Whole-pixel drawing.
 
 use gpui::{
-    App, Bounds, Canvas, ContentMask, Hsla, IntoElement, Pixels, Point, RenderOnce, ShapedLine,
-    Styled, Window, canvas, checkerboard, fill, point, px, size,
+    App, BorderStyle, Bounds, Canvas, ContentMask, Hsla, IntoElement, Pixels, Point, RenderOnce,
+    ShapedLine, Styled, Window, canvas, checkerboard, fill, point, px, quad, size,
+    transparent_black,
 };
 
 use crate::internal::art::Art;
@@ -56,6 +57,19 @@ impl<'a> Pen<'a> {
         self.rect(x, y + height - 1.0, width, 1.0, color);
         self.rect(x, y + 1.0, 1.0, height - 2.0, color);
         self.rect(x + width - 1.0, y + 1.0, 1.0, height - 2.0, color);
+    }
+
+    /// A circle one pixel thick, `radius` pixels from the center to its outer edge.
+    pub(crate) fn circle(&mut self, x: f32, y: f32, radius: f32, color: Hsla) {
+        let area = self.area(x - radius, y - radius, 2.0 * radius, 2.0 * radius);
+        self.window.paint_quad(quad(
+            area,
+            px(radius),
+            transparent_black(),
+            px(1.0),
+            color,
+            BorderStyle::Solid,
+        ));
     }
 
     /// Fill an area with a checkerboard of square cells. The board starts at the pen's origin,
