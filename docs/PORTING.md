@@ -60,7 +60,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `Button` | `btn` | `src/lib/signals/Button.tsx` | [`button.rs`](../crates/totemui/src/signals/button.rs) |
 | ✅ | `Switch` | `switch` | `src/lib/signals/Switch.tsx` | [`switch.rs`](../crates/totemui/src/signals/switch.rs) |
 | ✅ | `Fader` | `fader` | `src/lib/signals/Fader.tsx` | [`fader.rs`](../crates/totemui/src/signals/fader.rs) |
-| ⬜ | `Encoder` | `enc` | `src/lib/signals/Encoder.tsx` | [`encoder.rs`](../crates/totemui/src/signals/encoder.rs) |
+| ✅ | `Encoder` | `enc` | `src/lib/signals/Encoder.tsx` | [`encoder.rs`](../crates/totemui/src/signals/encoder.rs) |
 | ⬜ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
 | ⬜ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
 | ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |

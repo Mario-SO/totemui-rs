@@ -74,7 +74,7 @@ pub(crate) fn nudge(
     step: f64,
     curve: Curve,
 ) -> Result<f64, RangeError> {
-    if curve == Curve::Linear {
+    if curve == Curve::Linear || count == 0.0 {
         return setting(value + count * step, min, max, step);
     }
     let travel = (to_fraction(value, min, max, curve)? + count / 100.0).clamp(0.0, 1.0);
@@ -84,6 +84,59 @@ pub(crate) fn nudge(
     } else {
         Ok(next)
     }
+}
+
+/// Where a key takes a value, if it is one that moves along a travel.
+pub(crate) fn press(
+    key: &str,
+    value: f64,
+    min: f64,
+    max: f64,
+    step: f64,
+    curve: Curve,
+) -> Option<Result<f64, RangeError>> {
+    // A tenth of the travel, but at least one step.
+    let page = match curve {
+        Curve::Linear => ((max - min) / step / 10.0).max(1.0),
+        Curve::Log => 10.0,
+    };
+    let count = match key {
+        "left" | "down" => -1.0,
+        "right" | "up" => 1.0,
+        "pagedown" => -page,
+        "pageup" => page,
+        "home" => return Some(Ok(min)),
+        "end" => return Some(Ok(max)),
+        _ => return None,
+    };
+    Some(nudge(value, count, min, max, step, curve))
+}
+
+/// Where a key takes a slider with equal steps, if it is one that moves it. A page is a tenth of
+/// the range, but at least one step.
+pub(crate) fn slide(
+    key: &str,
+    value: f64,
+    min: f64,
+    max: f64,
+    step: f64,
+) -> Option<Result<f64, RangeError>> {
+    let page = ((max - min) / 10.0).max(step);
+    let next = match key {
+        "left" | "down" => value - step,
+        "right" | "up" => value + step,
+        "pagedown" => value - page,
+        "pageup" => value + page,
+        "home" => min,
+        "end" => max,
+        _ => return None,
+    };
+    // Its partner may leave one thumb of a pair no room at all.
+    Some(if min == max {
+        Ok(min)
+    } else {
+        setting(next, min, max, step)
+    })
 }
 
 /// Lengths land on whole pixels so that ticks and dithers stay sharp.
@@ -146,6 +199,31 @@ mod tests {
             nudge(1000.0, 1.0, 20.0, 20_000.0, 1.0, Curve::Log),
             Ok(1072.0)
         );
+        assert_eq!(nudge(20.0, 0.0, 20.0, 20_000.0, 10.0, Curve::Log), Ok(20.0));
+    }
+
+    #[test]
+    fn keys_move_by_a_step_or_a_tenth() {
+        let press = |key, step| press(key, 50.0, 0.0, 100.0, step, Curve::Linear);
+        assert_eq!(press("right", 1.0), Some(Ok(51.0)));
+        assert_eq!(press("down", 1.0), Some(Ok(49.0)));
+        assert_eq!(press("pageup", 1.0), Some(Ok(60.0)));
+        assert_eq!(press("pagedown", 50.0), Some(Ok(0.0)));
+        assert_eq!(press("home", 1.0), Some(Ok(0.0)));
+        assert_eq!(press("end", 1.0), Some(Ok(100.0)));
+        assert_eq!(press("a", 1.0), None);
+    }
+
+    #[test]
+    fn keys_slide_by_a_step_or_a_tenth() {
+        let press = |key| slide(key, 24.0, 0.0, 60.0, 1.0).map(Result::unwrap);
+        assert_eq!(press("left"), Some(23.0));
+        assert_eq!(press("up"), Some(25.0));
+        assert_eq!(press("pageup"), Some(30.0));
+        assert_eq!(press("end"), Some(60.0));
+        assert_eq!(press("a"), None);
+        assert_eq!(slide("pagedown", 5.0, 0.0, 5.0, 1.0), Some(Ok(4.0)));
+        assert_eq!(slide("right", 3.0, 3.0, 3.0, 1.0), Some(Ok(3.0)));
     }
 
     #[test]

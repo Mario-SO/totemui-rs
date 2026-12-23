@@ -171,6 +171,14 @@ impl Value {
         self
     }
 
+    /// Say what a value is, if it does not say so itself.
+    pub(crate) fn prefix_or(mut self, prefix: &'static str) -> Self {
+        if !self.om.prefix.is_on() {
+            self.om = self.om.prefix(prefix);
+        }
+        self
+    }
+
     /// Say what the value is, and what it is measured in.
     pub(crate) fn captioned(mut self, prefix: &'static str, unit: Option<SharedString>) -> Self {
         self.om = ValueOm::new().prefix(prefix).unit(unit);
