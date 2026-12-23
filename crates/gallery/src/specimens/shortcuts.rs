@@ -72,7 +72,6 @@ impl Render for ShortcutsSpecimen {
             .children(keys);
         stack().child(bindings.child(field)).child(note(
             "Click the field first. Its keys work only while it holds focus.",
-            cx,
         ))
     }
 }

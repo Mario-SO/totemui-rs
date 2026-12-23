@@ -81,7 +81,10 @@ fn glyph_count(line: &ShapedLine) -> usize {
 
 /// Shape text in the surrounding style.
 pub(crate) fn shape(text: SharedString, window: &Window) -> ShapedLine {
-    let style = window.text_style();
+    shape_in(text, &window.text_style(), window)
+}
+
+pub(crate) fn shape_in(text: SharedString, style: &TextStyle, window: &Window) -> ShapedLine {
     let font_size = style.font_size.to_pixels(window.rem_size());
     let run = style.to_run(text.len());
     window

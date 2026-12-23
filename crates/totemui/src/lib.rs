@@ -114,3 +114,8 @@ fn move_focus(cx: &mut App, step: fn(&mut gpui::Window, &mut App)) {
         window.update(cx, |_, window, cx| step(window, cx)).ok();
     });
 }
+
+/// Compiles the examples in the README.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct Readme;

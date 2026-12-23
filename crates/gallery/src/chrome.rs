@@ -5,7 +5,7 @@ use gpui::{
     SharedString, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use totemui::{
-    Button, Label, OptionRow, Selector, SelectorOption, Switch, SwitchOm, Theme, Tone, prelude::*,
+    Button, Label, OptionRow, Selector, SelectorOption, Switch, SwitchOm, Tone, prelude::*,
 };
 
 use crate::shared::Shared;
@@ -25,10 +25,15 @@ pub fn status(text: impl Into<SharedString>) -> impl IntoElement {
     Label::new(text).tone(Tone::Muted).tracking(1.0)
 }
 
-/// Text that wraps.
-pub fn note(text: &'static str, cx: &App) -> impl IntoElement {
-    let theme = Theme::of(cx);
-    div().max_w(px(288.0)).text_color(theme.muted).child(text)
+/// A sentence or two of muted text, wrapped to 36 columns.
+pub fn note(text: &'static str) -> impl IntoElement {
+    let words = text.split(' ').map(status);
+    div()
+        .flex()
+        .flex_wrap()
+        .gap_x(px(8.0))
+        .max_w(px(252.0))
+        .children(words)
 }
 
 /// Pick one of a few named values.

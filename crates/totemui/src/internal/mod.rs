@@ -12,6 +12,7 @@ pub(crate) mod gesture;
 pub(crate) mod keycap;
 pub(crate) mod levels;
 pub(crate) mod number;
+pub(crate) mod paragraph;
 pub(crate) mod part;
 pub(crate) mod pixels;
 pub(crate) mod pointer;

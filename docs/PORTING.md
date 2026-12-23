@@ -1,0 +1,146 @@
+# Porting
+
+The React package is the source of truth: [totemui-react](https://github.com/Mario-SO/totemui-react). This crate has the same components, parts, sizes and behavior. It differs where Rust, GPUI or a native window has its own way of doing something. This page says where.
+
+## From React to Rust
+
+| React | Rust |
+| --- | --- |
+| `import 'totemui-react/theme.css'` | `totemui::init(cx)`, once, before opening a window |
+| `<Fader label="GAIN" value={70} />` | `Fader::new("gain", "GAIN", 70)`. The first argument is a GPUI element id |
+| Props | Methods: `.length(240.0)`, `.curve(Curve::Log)`, `.disabled(true)` |
+| `min`, `max` | `.range(20, 20_000)` |
+| `onValueChange`, `onCheckedChange`, `onSelectedChange` | `.on_change(…)`, which receives `&T`, so `cx.listener` fits |
+| `onCommit(value, edit)` | `.on_commit(…)`, which receives `&Edit<T>` with `value` and `source` |
+| `onClick` | `.on_click(…)`, which receives GPUI's `ClickEvent` |
+| Controlled and uncontrolled | The same rule: with `on_change` the caller owns the value |
+| `om={{ label: true }}` | `.om(FaderOm::new().label(true))` |
+| `om={false}` | `.om(MeterOm::none())`, for components that have parts on by default |
+| `om={{ value: { treatment: 'plain' } }}` | `Part::with(\|value: Value\| value.treatment(Treatment::Plain))` |
+| `om={{ value: reading => … }}` | `Part::custom(\|reading: &FaderReading, window, cx\| …)` |
+| `om={{ meter: { value: 64 } }}` | `.meter(Meter::new(64))`: a part only the caller can fill takes the readout itself |
+| `on ? {…} : undefined` | `on.then(\|\| …)`: every part takes an `Option` |
+| `above`, `below`, `leading`, `trailing` | The same names, on the `Regions` trait in `totemui::prelude` |
+| String unions such as `tone="blue"` | Enums such as `Tone::Blue` |
+| `--tt-ink` and the other tokens | Fields of `Theme`. `Theme { … }.set(cx)` changes them everywhere, `ThemeScope` inside one element |
+| `createClock(15)`, `useClockFps(clock)` | `Clock::new(Fps::Fps15, cx)`, and `cx.observe(clock.entity(), …)` |
+| `<Layer d={1}>` | `Layer::new(1.0, child)` |
+| `useParallax()` | `totemui::parallax(cx)`, while rendering |
+| `useBindings({ 'Shift+A': arm })` | `Bindings::new("app").whole_window().on("Shift+A", …)`, around the window |
+| `useBindings({ … }, ref)` | The same without `whole_window`, around the part of the window |
+
+## What the DOM did
+
+| In the browser | Here |
+| --- | --- |
+| Class names, `style` and native attributes | None. Restyle through `Theme`, resize through the component's own methods, and place it with a `div` |
+| `name`, `form` and form reset | None. Collect values in `on_commit`, and reset by passing the initial value |
+| Server rendering, `'use client'` | Nothing to do |
+| `prefers-reduced-motion` | GPUI's `cx.reduce_motion()`, which reads the platform setting |
+| Forced colors | None. Set a `Theme` with the contrast you need |
+| `aria-label` on a readout | `.id("level").aria_label("INPUT LEVEL")`. GPUI needs an id to describe an element, so a readout without one is silent |
+| `aria-disabled` | GPUI 0.3 has no such state. A disabled control leaves the tab order and offers no actions |
+| Text selection | None. GPUI's text elements cannot be selected |
+| `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
+| A thrown `RangeError` | A panic that names the component. Each type lists its conditions under "Panics" |
+
+Two more things follow from GPUI:
+
+- It reports the key that was typed, and not its place on the keyboard. Chords such as `Shift+Digit3` therefore assume a US layout.
+- It has no letter spacing, so the library places each glyph itself. See [Architecture](ARCHITECTURE.md#text).
+
+## Checklist
+
+An unfinished component is a file with nothing but a comment. It exports nothing, and the gallery shows NOT PORTED YET in its place.
+
+### Signals
+
+| | Component | Gallery id | Source | Port |
+| --- | --- | --- | --- | --- |
+| ✅ | `Button` | `btn` | `src/lib/signals/Button.tsx` | [`button.rs`](../crates/totemui/src/signals/button.rs) |
+| ✅ | `Switch` | `switch` | `src/lib/signals/Switch.tsx` | [`switch.rs`](../crates/totemui/src/signals/switch.rs) |
+| ✅ | `Fader` | `fader` | `src/lib/signals/Fader.tsx` | [`fader.rs`](../crates/totemui/src/signals/fader.rs) |
+| ⬜ | `Encoder` | `enc` | `src/lib/signals/Encoder.tsx` | [`encoder.rs`](../crates/totemui/src/signals/encoder.rs) |
+| ⬜ | `XYPad` | `pad` | `src/lib/signals/XYPad.tsx` | [`xy_pad.rs`](../crates/totemui/src/signals/xy_pad.rs) |
+| ⬜ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
+| ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |
+| ⬜ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
+| ⬜ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
+| ✅ | `OptionRow` | `opt` | `src/lib/signals/OptionRow.tsx` | [`option_row.rs`](../crates/totemui/src/signals/option_row.rs) |
+| ⬜ | `Scrubber` | `scrub` | `src/lib/signals/Scrubber.tsx` | [`scrubber.rs`](../crates/totemui/src/signals/scrubber.rs) |
+| ⬜ | `RangeSelector` | `range` | `src/lib/signals/RangeSelector.tsx` | [`range_selector.rs`](../crates/totemui/src/signals/range_selector.rs) |
+| ⬜ | `Transport` | `trans` | `src/lib/signals/Transport.tsx` | [`transport.rs`](../crates/totemui/src/signals/transport.rs) |
+| ⬜ | `StepGrid` | `steps` | `src/lib/signals/StepGrid.tsx` | [`step_grid.rs`](../crates/totemui/src/signals/step_grid.rs) |
+| ⬜ | `WheelSelector` | `wsel` | `src/lib/signals/WheelSelector.tsx` | [`wheel_selector.rs`](../crates/totemui/src/signals/wheel_selector.rs) |
+| ⬜ | `Dropdown` | `drop` | `src/lib/signals/Dropdown.tsx` | [`dropdown.rs`](../crates/totemui/src/signals/dropdown.rs) |
+| ⬜ | `Tabs` | `tabs` | `src/lib/signals/Tabs.tsx` | [`tabs.rs`](../crates/totemui/src/signals/tabs.rs) |
+| ⬜ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
+| ⬜ | `Envelope` | `env` | `src/lib/signals/Envelope.tsx` | [`envelope.rs`](../crates/totemui/src/signals/envelope.rs) |
+| ⬜ | `CommandMenu` | `cmd` | `src/lib/signals/CommandMenu.tsx` | [`command_menu.rs`](../crates/totemui/src/signals/command_menu.rs) |
+| ⬜ | `Piano` | `piano` | `src/lib/signals/Piano.tsx` | [`piano.rs`](../crates/totemui/src/signals/piano.rs) |
+
+### Readouts
+
+| | Component | Gallery id | Source | Port |
+| --- | --- | --- | --- | --- |
+| ✅ | `Label` | `label` | `src/lib/readouts/Label.tsx` | [`label.rs`](../crates/totemui/src/readouts/label.rs) |
+| ✅ | `Binding` | `bind` | `src/lib/readouts/Binding.tsx` | [`binding.rs`](../crates/totemui/src/readouts/binding.rs) |
+| ✅ | `Value` | `value` | `src/lib/readouts/Value.tsx` | [`value.rs`](../crates/totemui/src/readouts/value.rs) |
+| ✅ | `Time` | `time` | `src/lib/readouts/Time.tsx` | [`time.rs`](../crates/totemui/src/readouts/time.rs) |
+| ✅ | `StateLamp` | `lamp` | `src/lib/readouts/StateLamp.tsx` | [`state_lamp.rs`](../crates/totemui/src/readouts/state_lamp.rs) |
+| ✅ | `Scale` | `scale` | `src/lib/readouts/Scale.tsx` | [`scale.rs`](../crates/totemui/src/readouts/scale.rs) |
+| ⬜ | `Grid` | `grid` | `src/lib/readouts/Grid.tsx` | [`grid.rs`](../crates/totemui/src/readouts/grid.rs) |
+| ✅ | `Meter` | `meter` | `src/lib/readouts/Meter.tsx` | [`meter.rs`](../crates/totemui/src/readouts/meter.rs) |
+| ✅ | `Sparkline` | `spark` | `src/lib/readouts/Sparkline.tsx` | [`sparkline.rs`](../crates/totemui/src/readouts/sparkline.rs) |
+| ⬜ | `MovementTrail` | `trail` | `src/lib/readouts/MovementTrail.tsx` | [`movement_trail.rs`](../crates/totemui/src/readouts/movement_trail.rs) |
+| ⬜ | `Counter` | `count` | `src/lib/readouts/Counter.tsx` | [`counter.rs`](../crates/totemui/src/readouts/counter.rs) |
+| ✅ | `Delta` | `delta` | `src/lib/readouts/Delta.tsx` | [`delta.rs`](../crates/totemui/src/readouts/delta.rs) |
+| ⬜ | `Panel` | `panel` | `src/lib/readouts/Panel.tsx` | [`panel.rs`](../crates/totemui/src/readouts/panel.rs) |
+| ⬜ | `Header` | `head` | `src/lib/readouts/Header.tsx` | [`header.rs`](../crates/totemui/src/readouts/header.rs) |
+| ⬜ | `Status` | `stat` | `src/lib/readouts/Status.tsx` | [`status.rs`](../crates/totemui/src/readouts/status.rs) |
+| ⬜ | `Chip` | `chip` | `src/lib/readouts/Chip.tsx` | [`chip.rs`](../crates/totemui/src/readouts/chip.rs) |
+| ⬜ | `FrequencyTag` | `ftag` | `src/lib/readouts/FrequencyTag.tsx` | [`frequency_tag.rs`](../crates/totemui/src/readouts/frequency_tag.rs) |
+| ✅ | `Marker` | `mark` | `src/lib/readouts/Marker.tsx` | [`marker.rs`](../crates/totemui/src/readouts/marker.rs) |
+| ⬜ | `EventLanes` | `lane` | `src/lib/readouts/EventLanes.tsx` | [`event_lanes.rs`](../crates/totemui/src/readouts/event_lanes.rs) |
+| ⬜ | `Playhead` | `play` | `src/lib/readouts/Playhead.tsx` | [`playhead.rs`](../crates/totemui/src/readouts/playhead.rs) |
+| ⬜ | `TimeAxis` | `axis` | `src/lib/readouts/TimeAxis.tsx` | [`time_axis.rs`](../crates/totemui/src/readouts/time_axis.rs) |
+| ⬜ | `Callout` | `call` | `src/lib/readouts/Callout.tsx` | [`callout.rs`](../crates/totemui/src/readouts/callout.rs) |
+| ✅ | `Live` | `live` | `src/lib/readouts/Live.tsx` | [`live.rs`](../crates/totemui/src/readouts/live.rs) |
+| ⬜ | `WheelSlot` | `wslot` | `src/lib/readouts/WheelSlot.tsx` | [`wheel_slot.rs`](../crates/totemui/src/readouts/wheel_slot.rs) |
+| ⬜ | `IdeaWheel` | `wheel` | `src/lib/readouts/IdeaWheel.tsx` | [`idea_wheel.rs`](../crates/totemui/src/readouts/idea_wheel.rs) |
+| ⬜ | `FaceKeys` | `face` | `src/lib/readouts/FaceKeys.tsx` | [`face_keys.rs`](../crates/totemui/src/readouts/face_keys.rs) |
+| ⬜ | `Scope` | `scope` | `src/lib/readouts/Scope.tsx` | [`scope.rs`](../crates/totemui/src/readouts/scope.rs) |
+| ⬜ | `DataTag` | `dtag` | `src/lib/readouts/DataTag.tsx` | [`data_tag.rs`](../crates/totemui/src/readouts/data_tag.rs) |
+| ⬜ | `Blip` | `blip` | `src/lib/readouts/Blip.tsx` | [`blip.rs`](../crates/totemui/src/readouts/blip.rs) |
+| ⬜ | `Controls` | `ctrl` | `src/lib/readouts/Controls.tsx` | [`controls.rs`](../crates/totemui/src/readouts/controls.rs) |
+| ⬜ | `ChatOutput` | `chat` | `src/lib/readouts/ChatOutput.tsx` | [`chat_output.rs`](../crates/totemui/src/readouts/chat_output.rs) |
+| ⬜ | `Spectrum` | `spec` | `src/lib/readouts/Spectrum.tsx` | [`spectrum.rs`](../crates/totemui/src/readouts/spectrum.rs) |
+| ⬜ | `Log` | `log` | `src/lib/readouts/Log.tsx` | [`log.rs`](../crates/totemui/src/readouts/log.rs) |
+| ⬜ | `Table` | `table` | `src/lib/readouts/Table.tsx` | [`table.rs`](../crates/totemui/src/readouts/table.rs) |
+| ⬜ | `Chart` | `chart` | `src/lib/readouts/Chart.tsx` | [`chart.rs`](../crates/totemui/src/readouts/chart.rs) |
+| ⬜ | `Waveform` | `wave` | `src/lib/readouts/Waveform.tsx` | [`waveform.rs`](../crates/totemui/src/readouts/waveform.rs) |
+| ⬜ | `Heatmap` | `heat` | `src/lib/readouts/Heatmap.tsx` | [`heatmap.rs`](../crates/totemui/src/readouts/heatmap.rs) |
+| ⬜ | `Alert` | `alert` | `src/lib/readouts/Alert.tsx` | [`alert.rs`](../crates/totemui/src/readouts/alert.rs) |
+| ⬜ | `Dialog` | `dlg` | `src/lib/readouts/Dialog.tsx` | [`dialog.rs`](../crates/totemui/src/readouts/dialog.rs) |
+
+### Helpers
+
+| | Helper | Gallery id | Source | Port |
+| --- | --- | --- | --- | --- |
+| ✅ | `ParallaxContext`, `ParallaxProvider` | `pctx` | `src/lib/parallax/ParallaxContext.tsx` | [`context.rs`](../crates/totemui/src/parallax/context.rs) |
+| ✅ | `Layer` | `layer` | `src/lib/parallax/Layer.tsx` | [`layer.rs`](../crates/totemui/src/parallax/layer.rs) |
+| ✅ | `useBindings` | `keys` | `src/lib/bindings.ts` | [`bindings.rs`](../crates/totemui/src/bindings.rs) |
+| ✅ | `createClock` | | `src/lib/clock.ts` | [`clock.rs`](../crates/totemui/src/clock.rs) |
+
+### Gallery views
+
+| | View | Source | Port |
+| --- | --- | --- | --- |
+| ✅ | Catalog | `src/demo/Catalog.tsx` | [`catalog.rs`](../crates/gallery/src/views/catalog.rs) |
+| ⬜ | Recipes | `src/demo/Recipes.tsx`, `src/demo/recipes/` | [`recipes/`](../crates/gallery/src/views/recipes) |
+| ⬜ | Instrument | `src/demo/instrument/` | [`instrument/`](../crates/gallery/src/views/instrument) |
+| ⬜ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
+| ⬜ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
+| ⬜ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
+
+The gallery's frame rate is a button that steps through the rates until `Dropdown` is ported.

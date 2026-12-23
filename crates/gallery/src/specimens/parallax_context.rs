@@ -139,8 +139,6 @@ impl Render for ParallaxContextSpecimen {
             .child(setting("disabled", "DISABLED", self.disabled, disable))
             .child(field)
             .child(note(
-                "Hover the field. What is on no layer stays put. Layers shift by whole pixels.",
-                cx,
-            ))
+                "Hover the field. Unwrapped children stay put. Decorative layers shift by whole pixels.",))
     }
 }

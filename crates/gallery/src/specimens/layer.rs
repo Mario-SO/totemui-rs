@@ -73,8 +73,6 @@ impl Render for LayerSpecimen {
             .child(choices("Role", self.role, choose_role))
             .child(field)
             .child(note(
-                "Decorative layers ignore the pointer. Interactive layers keep the fader usable.",
-                cx,
-            ))
+                "Decorative layers ignore the pointer. Interactive layers keep the wrapped fader usable.",))
     }
 }
