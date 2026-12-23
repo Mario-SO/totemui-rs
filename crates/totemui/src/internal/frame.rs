@@ -15,6 +15,7 @@ pub(crate) const LINE_HEIGHT: f32 = 13.0;
 /// The regions around a component, and its place in the accessibility tree.
 pub struct Shell<R> {
     id: Option<ElementId>,
+    name: Option<SharedString>,
     above: Option<Region<R>>,
     leading: Option<Region<R>>,
     trailing: Option<Region<R>>,
@@ -25,6 +26,7 @@ impl<R> Default for Shell<R> {
     fn default() -> Self {
         Self {
             id: None,
+            name: None,
             above: None,
             leading: None,
             trailing: None,
@@ -94,6 +96,12 @@ pub trait Readout: Regions {
     /// silent. Give an id to a readout that says something its surroundings do not.
     fn id(mut self, id: impl Into<ElementId>) -> Self {
         self.shell().id = Some(id.into());
+        self
+    }
+
+    /// Tell assistive technology what this readout is of. It takes an [`id`](Readout::id) too.
+    fn aria_label(mut self, name: impl Into<SharedString>) -> Self {
+        self.shell().name = Some(name.into());
         self
     }
 }
@@ -196,6 +204,7 @@ impl<R: 'static> Shell<R> {
         cx: &mut App,
     ) -> AnyElement {
         let id = self.id.take();
+        let name = self.name.take().unwrap_or(announcement.label);
         let frame = self.wrap(reading, core, window, cx);
         let Some(id) = id else {
             return frame.into_any_element();
@@ -203,7 +212,7 @@ impl<R: 'static> Shell<R> {
         frame
             .id(id)
             .role(announcement.role)
-            .aria_label(announcement.label)
+            .aria_label(name)
             .when_some(announcement.value, |node, value| node.aria_value(value))
             .when_some(announcement.range, |node, [value, min, max]| {
                 node.aria_numeric_value(value)

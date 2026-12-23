@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use gpui::{
     App, ClickEvent, ElementId, Hsla, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement, Styled, Toggled, Window, div,
-    prelude::FluentBuilder, px,
+    Role, SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
+    px,
 };
 
 use crate::internal::art;
@@ -250,11 +250,7 @@ impl RenderOnce for Switch {
             .attach(button, cx)
             .role(Role::Switch)
             .aria_label(reading.label.clone())
-            .aria_toggled(if checked {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
+            .aria_toggled(checked.into())
             .when(!disabled, |button| {
                 let toggle = toggle.clone();
                 button

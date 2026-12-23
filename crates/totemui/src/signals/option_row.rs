@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled, Toggled, Window, div, prelude::FluentBuilder, px,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
 use crate::internal::control::{Control, Ringed, claim_activation, click_source};
@@ -238,11 +238,7 @@ impl RenderOnce for OptionRow {
             .attach(row, cx)
             .role(Role::Button)
             .aria_label(reading.name.clone())
-            .aria_toggled(if selected {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
+            .aria_toggled(selected.into())
             .when(!disabled, |row| {
                 let on_commit = self.on_commit;
                 row.on_key_down(claim_activation)

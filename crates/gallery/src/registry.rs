@@ -133,6 +133,11 @@ pub static ENTRIES: &[Entry] = &[
 mod tests {
     use std::collections::HashSet;
 
+    use gpui::{
+        Context, IntoElement, ParentElement, Render, Styled, TestAppContext, VisualTestContext,
+        Window, div,
+    };
+
     use super::*;
 
     #[test]
@@ -142,5 +147,37 @@ mod tests {
         assert_eq!(Entry::of(Helpers).count(), 3);
         let ids: HashSet<_> = ENTRIES.iter().map(|entry| entry.id).collect();
         assert_eq!(ids.len(), ENTRIES.len());
+    }
+
+    /// GPUI also checks that no two accessible nodes share an id once something is listening.
+    #[gpui::test]
+    fn every_specimen_draws_bare_and_with_every_part(cx: &mut TestAppContext) {
+        cx.update(crate::prepare);
+        for entry in ENTRIES {
+            for maximal in [false, true] {
+                let window = cx.add_window(|_, cx| Frame {
+                    specimen: {
+                        let shared = cx.new(|cx| Shared {
+                            maximal,
+                            ..Shared::new(cx)
+                        });
+                        (entry.build)(shared, cx)
+                    },
+                });
+                let mut cx = VisualTestContext::from_window(window.into(), cx);
+                cx.simulate_accessibility_activation();
+                cx.run_until_parked();
+            }
+        }
+    }
+
+    struct Frame {
+        specimen: AnyView,
+    }
+
+    impl Render for Frame {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(self.specimen.clone())
+        }
     }
 }

@@ -29,6 +29,8 @@ const MOVEMENT: [(f64, f64); 18] = [
     (39.0, 41.0),
 ];
 
+// The Transport specimen, still to be ported, is what starts and stops playback.
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Playback {
     Paused,

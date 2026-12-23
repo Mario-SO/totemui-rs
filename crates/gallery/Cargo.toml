@@ -18,5 +18,8 @@ gpui_platform.workspace = true
 image = { workspace = true, optional = true }
 totemui.workspace = true
 
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
 [lints]
 workspace = true

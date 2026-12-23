@@ -1,0 +1,19 @@
+//! Components in a window: what they do when used, and what they tell assistive technology.
+//!
+//! These share one binary, because linking GPUI takes longer than running them.
+
+#![allow(
+    clippy::unwrap_used,
+    reason = "a panic is how a test reports a surprise"
+)]
+
+mod support;
+
+mod bindings;
+mod button;
+mod fader;
+mod option_row;
+mod parallax;
+mod readouts;
+mod selector;
+mod switch;
