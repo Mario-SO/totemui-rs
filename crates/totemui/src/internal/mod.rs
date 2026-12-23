@@ -7,6 +7,7 @@
 
 pub(crate) mod art;
 pub(crate) mod control;
+pub(crate) mod editor;
 pub(crate) mod frame;
 pub(crate) mod gesture;
 pub(crate) mod keycap;

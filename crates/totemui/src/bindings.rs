@@ -9,6 +9,7 @@ use gpui::{
     div, prelude::FluentBuilder,
 };
 
+use crate::internal::editor::is_typing;
 use crate::internal::state::key;
 use crate::types::RangeError;
 
@@ -223,7 +224,10 @@ impl RenderOnce for Bindings {
         base.id(id)
             .when_some(focus, |scope, focus| scope.track_focus(&focus))
             .on_key_down(move |event, window, cx| {
-                if event.is_held {
+                // ⌘ and Ctrl type nothing, so those reach the shortcuts from a field too.
+                let modifiers = event.keystroke.modifiers;
+                let typed = !modifiers.platform && !modifiers.control && is_typing(window);
+                if event.is_held || typed {
                     return;
                 }
                 let action = shortcuts

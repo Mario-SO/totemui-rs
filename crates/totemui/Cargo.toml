@@ -11,6 +11,8 @@ categories = ["gui"]
 
 [dependencies]
 gpui.workspace = true
+# What GPUI itself finds the letters and words of a text with.
+unicode-segmentation = "1.12"
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

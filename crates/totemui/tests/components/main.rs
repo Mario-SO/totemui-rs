@@ -22,5 +22,6 @@ mod readouts;
 mod scrubber;
 mod selector;
 mod switch;
+mod text_input;
 mod timeline;
 mod trigger_pad;

@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-crates/totemui      the library, which depends on gpui alone
+crates/totemui      the library, which depends on gpui and, to find letters and words, unicode-segmentation
   src/lib.rs        exports, and init(cx)
   src/theme.rs      the tokens everything is drawn from
   src/types.rs      types that several components share
@@ -56,6 +56,7 @@ Departure Mono is 7 pixels wide per glyph at size 11, and the design puts 1 pixe
 | --- | --- |
 | `art` | Draw a piece of pixel art shared by components |
 | `control` | Give a control focus, hover, press and disabled states, a focus ring, and keys for activation |
+| `editor` | Let people edit a line of text: caret, selection, clipboard, undo and input methods |
 | `frame` | Lay out regions, and announce a readout |
 | `gesture` | Edit a value by a gesture that commits once. `Travel` handles fine dragging |
 | `keycap` | Draw a key |
