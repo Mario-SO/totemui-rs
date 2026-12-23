@@ -12,12 +12,12 @@ use crate::internal::number;
 use crate::internal::part::{Part, Supplied, SuppliedKind};
 use crate::internal::pixels::{Pen, drawing};
 use crate::internal::pointer::{Drag, Phase, drag_sheet};
-use crate::internal::range::{expect, pixels, setting, slide};
+use crate::internal::range::{expect, pixels, press, setting};
 use crate::internal::state::{Handler, on_blur};
 use crate::internal::timeline::time_pixel;
 use crate::readouts::{Binding, Label, MarkerShape, Playhead, Scale, Time, Treatment, Value};
 use crate::theme::Theme;
-use crate::types::{Edit, EditSource, Interval, Tone};
+use crate::types::{Curve, Edit, EditSource, Interval, Tone};
 
 /// A mark on the lane of a [`Scrubber`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -266,6 +266,7 @@ impl RenderOnce for Scrubber {
             cx,
         );
         let settle = move |value| setting(value, 0.0, duration, step);
+        let travel = move |key: &str, value| press(key, value, 0.0, duration, step, Curve::Linear);
         let value = expect("Scrubber", settle(editing.get(cx)));
         let length = expect("Scrubber", pixels(self.length, 24.0));
         let active = editing.is_active(cx);
@@ -323,7 +324,7 @@ impl RenderOnce for Scrubber {
                 let session = editing.session(cx);
                 if key == "escape" && session.is_some() {
                     editing.abandon(window, cx);
-                } else if let Some(next) = slide(key, live(cx), 0.0, duration, step) {
+                } else if let Some(next) = travel(key, live(cx)) {
                     let busy = session.is_some_and(|session| {
                         session.cancelled || session.source == EditSource::Pointer
                     });
@@ -438,7 +439,7 @@ impl RenderOnce for Scrubber {
             slider
                 .on_key_down(on_key_down)
                 .on_key_up(move |event, window, cx| {
-                    let moves = slide(&event.keystroke.key, 0.0, 0.0, duration, step).is_some();
+                    let moves = travel(&event.keystroke.key, 0.0).is_some();
                     if moves && editing.source(cx) == Some(EditSource::Keyboard) {
                         editing.finish(window, cx);
                     }

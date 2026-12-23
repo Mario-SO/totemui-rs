@@ -68,7 +68,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
 | ✅ | `OptionRow` | `opt` | `src/lib/signals/OptionRow.tsx` | [`option_row.rs`](../crates/totemui/src/signals/option_row.rs) |
 | ✅ | `Scrubber` | `scrub` | `src/lib/signals/Scrubber.tsx` | [`scrubber.rs`](../crates/totemui/src/signals/scrubber.rs) |
-| ⬜ | `RangeSelector` | `range` | `src/lib/signals/RangeSelector.tsx` | [`range_selector.rs`](../crates/totemui/src/signals/range_selector.rs) |
+| ✅ | `RangeSelector` | `range` | `src/lib/signals/RangeSelector.tsx` | [`range_selector.rs`](../crates/totemui/src/signals/range_selector.rs) |
 | ⬜ | `Transport` | `trans` | `src/lib/signals/Transport.tsx` | [`transport.rs`](../crates/totemui/src/signals/transport.rs) |
 | ⬜ | `StepGrid` | `steps` | `src/lib/signals/StepGrid.tsx` | [`step_grid.rs`](../crates/totemui/src/signals/step_grid.rs) |
 | ⬜ | `WheelSelector` | `wsel` | `src/lib/signals/WheelSelector.tsx` | [`wheel_selector.rs`](../crates/totemui/src/signals/wheel_selector.rs) |

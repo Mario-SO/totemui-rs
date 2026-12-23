@@ -112,33 +112,6 @@ pub(crate) fn press(
     Some(nudge(value, count, min, max, step, curve))
 }
 
-/// Where a key takes a slider with equal steps, if it is one that moves it. A page is a tenth of
-/// the range, but at least one step.
-pub(crate) fn slide(
-    key: &str,
-    value: f64,
-    min: f64,
-    max: f64,
-    step: f64,
-) -> Option<Result<f64, RangeError>> {
-    let page = ((max - min) / 10.0).max(step);
-    let next = match key {
-        "left" | "down" => value - step,
-        "right" | "up" => value + step,
-        "pagedown" => value - page,
-        "pageup" => value + page,
-        "home" => min,
-        "end" => max,
-        _ => return None,
-    };
-    // Its partner may leave one thumb of a pair no room at all.
-    Some(if min == max {
-        Ok(min)
-    } else {
-        setting(next, min, max, step)
-    })
-}
-
 /// Lengths land on whole pixels so that ticks and dithers stay sharp.
 pub(crate) fn pixels(length: f32, least: f32) -> Result<f32, RangeError> {
     if length.is_finite() {
@@ -212,18 +185,6 @@ mod tests {
         assert_eq!(press("home", 1.0), Some(Ok(0.0)));
         assert_eq!(press("end", 1.0), Some(Ok(100.0)));
         assert_eq!(press("a", 1.0), None);
-    }
-
-    #[test]
-    fn keys_slide_by_a_step_or_a_tenth() {
-        let press = |key| slide(key, 24.0, 0.0, 60.0, 1.0).map(Result::unwrap);
-        assert_eq!(press("left"), Some(23.0));
-        assert_eq!(press("up"), Some(25.0));
-        assert_eq!(press("pageup"), Some(30.0));
-        assert_eq!(press("end"), Some(60.0));
-        assert_eq!(press("a"), None);
-        assert_eq!(slide("pagedown", 5.0, 0.0, 5.0, 1.0), Some(Ok(4.0)));
-        assert_eq!(slide("right", 3.0, 3.0, 3.0, 1.0), Some(Ok(3.0)));
     }
 
     #[test]

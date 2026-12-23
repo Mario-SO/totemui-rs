@@ -15,6 +15,7 @@ mod encoder;
 mod fader;
 mod option_row;
 mod parallax;
+mod range_selector;
 mod readouts;
 mod scrubber;
 mod selector;
