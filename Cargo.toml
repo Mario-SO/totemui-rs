@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[workspace.dependencies]
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+totemui = { path = "crates/totemui", version = "0.1.0" }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+# The demo repaints whole catalogs of pixel art; unoptimized dependencies make that crawl.
+[profile.dev.package."*"]
+opt-level = 2

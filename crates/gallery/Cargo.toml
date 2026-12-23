@@ -1,0 +1,22 @@
+[package]
+name = "gallery"
+description = "The TOTEMui catalog as a native app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = ["screenshot"]
+# Render a view to a file without a window. This pulls in GPUI's test platform.
+screenshot = ["dep:image", "gpui/test-support", "gpui_platform/test-support"]
+
+[dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true
+image = { workspace = true, optional = true }
+totemui.workspace = true
+
+[lints]
+workspace = true

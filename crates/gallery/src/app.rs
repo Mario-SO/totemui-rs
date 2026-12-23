@@ -1,0 +1,297 @@
+//! The window: a header, an index and the view it points at.
+
+use gpui::{
+    AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+};
+use totemui::{Button, Fps, Label, Marker, MarkerShape, Theme, Tone};
+
+use crate::registry::{Entry, Stream};
+use crate::shared::Shared;
+use crate::views::{Catalog, View};
+
+/// What the window shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Route {
+    /// The catalog, scrolled to a specimen.
+    Catalog(&'static str),
+    View(View),
+}
+
+impl Default for Route {
+    fn default() -> Self {
+        Self::Catalog("btn")
+    }
+}
+
+impl Route {
+    /// Find a view by its name, or a specimen by its id.
+    pub fn parse(name: &str) -> Option<Self> {
+        if name == "catalog" {
+            return Some(Self::default());
+        }
+        View::parse(name)
+            .map(Self::View)
+            .or_else(|| Entry::find(name).map(|entry| Self::Catalog(entry.id)))
+    }
+}
+
+/// The width of the index, and of the gap beside it.
+const INDEX: f32 = 188.0;
+const GUTTER: f32 = 28.0;
+const PADDING: f32 = 12.0;
+const WIDEST: f32 = 1120.0;
+
+pub struct Gallery {
+    route: Route,
+    shared: Entity<Shared>,
+    catalog: Entity<Catalog>,
+    view: Option<AnyView>,
+    index: FocusHandle,
+}
+
+impl Gallery {
+    pub fn new(route: Route, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let shared = cx.new(|cx| Shared::new(cx));
+        let clock = shared.read(cx).clock.clone();
+        cx.observe(clock.entity(), |_, _, cx| cx.notify()).detach();
+        let mut gallery = Self {
+            route,
+            catalog: cx.new(|cx| Catalog::new(shared.clone(), cx)),
+            shared,
+            view: None,
+            index: cx.focus_handle(),
+        };
+        if route != Route::default() {
+            gallery.go(route, window, cx);
+        }
+        gallery
+    }
+
+    fn go(&mut self, route: Route, window: &mut Window, cx: &mut Context<Self>) {
+        self.route = route;
+        self.view = match route {
+            Route::Catalog(id) => {
+                self.catalog
+                    .update(cx, |catalog, cx| catalog.reveal(id, window, cx));
+                None
+            }
+            Route::View(view) => Some(view.build(self.shared.clone(), cx)),
+        };
+        cx.notify();
+    }
+
+    fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.shared.update(cx, |shared, cx| {
+            shared.clock.clone().set_fps(Fps::default(), cx);
+            shared.reset(None, cx);
+        });
+        self.catalog.update(cx, |catalog, cx| catalog.reset(cx));
+        if let Route::View(_) = self.route {
+            self.go(self.route, window, cx);
+        }
+    }
+
+    fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::of(cx);
+        // The logo is a value at twice its size.
+        let logo = "TOTEMui".chars().map(|letter| letter.to_string());
+        let logo = div()
+            .flex()
+            .gap(px(2.0))
+            .px(px(4.0))
+            .pt(px(2.0))
+            .bg(theme.paper)
+            .text_color(theme.ink)
+            .text_size(px(22.0))
+            .line_height(px(24.0))
+            .children(logo);
+        let shapes = [
+            (MarkerShape::Cross, Tone::Blue),
+            (MarkerShape::Rise, Tone::Green),
+            (MarkerShape::Diamond, Tone::Red),
+            (MarkerShape::Outline, Tone::Pink),
+        ];
+        let legend = shapes.map(|(shape, tone)| Marker::new(shape).tone(tone));
+
+        let mut views = vec![self.tab("CATALOG", Route::default(), cx)];
+        views.extend(View::ALL.map(|view| self.tab(view.title(), Route::View(view), cx)));
+
+        let clock = self.shared.read(cx).clock.clone();
+        let fps = clock.fps(cx);
+        let next = Fps::CHOICES
+            .into_iter()
+            .find(|choice| *choice > fps)
+            .unwrap_or(Fps::CHOICES[0]);
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(12.0))
+            .child(logo)
+            .child(div().flex().items_center().gap(px(8.0)).children(legend))
+            .child(div().flex().gap(px(8.0)).children(views))
+            .child(div().flex_1())
+            .child(
+                Button::new("fps", format!("{} FPS", fps.hz()))
+                    .on_click(move |_, _, cx| clock.set_fps(next, cx)),
+            )
+            .child(
+                Button::new("reset", "RESET")
+                    .on_click(cx.listener(|gallery, _, window, cx| gallery.reset(window, cx))),
+            )
+    }
+
+    fn is_current(&self, route: Route) -> bool {
+        match (self.route, route) {
+            (Route::Catalog(_), Route::Catalog(_)) => true,
+            (here, there) => here == there,
+        }
+    }
+
+    fn tab(&self, title: &'static str, route: Route, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let tone = if self.is_current(route) {
+            Tone::Blue
+        } else {
+            Tone::Paper
+        };
+        link(key("tab", title), title, cx)
+            .on_click(cx.listener(move |gallery, _, window, cx| gallery.go(route, window, cx)))
+            .child(Label::new(title).tone(tone).tracking(1.0))
+            .into_any_element()
+    }
+
+    fn index(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut rows = Vec::new();
+        for (title, stream) in [
+            ("SIGNALS", Stream::Signals),
+            ("READOUTS", Stream::Readouts),
+            ("HELPERS", Stream::Helpers),
+        ] {
+            let count = Entry::of(stream).count().to_string();
+            rows.push(heading(title, count));
+            for entry in Entry::of(stream) {
+                let route = Route::Catalog(entry.id);
+                rows.push(self.row(entry.name, entry.code(), route, cx));
+            }
+        }
+        rows.push(heading("COMPOSITIONS", String::new()));
+        for view in View::ALL {
+            rows.push(self.row(view.name(), String::new(), Route::View(view), cx));
+        }
+        div()
+            .id("index")
+            .track_focus(&self.index)
+            .flex_none()
+            .w(px(INDEX))
+            .h_full()
+            .overflow_y_scroll()
+            .on_key_down(|event: &KeyDownEvent, window, cx| {
+                match event.keystroke.key.as_str() {
+                    "down" => window.focus_next(cx),
+                    "up" => window.focus_prev(cx),
+                    _ => return,
+                }
+                cx.stop_propagation();
+            })
+            .children(rows)
+    }
+
+    fn row(
+        &self,
+        name: &'static str,
+        code: String,
+        route: Route,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let current = self.route == route;
+        let (name_tone, code_tone) = if current {
+            (Tone::Blue, Tone::Muted)
+        } else {
+            (Tone::Paper, Tone::Muted)
+        };
+        link(key("row", name), name, cx)
+            .flex()
+            .justify_between()
+            .py(px(1.0))
+            .mb(px(1.0))
+            .on_click(cx.listener(move |gallery, _, window, cx| gallery.go(route, window, cx)))
+            .child(Label::new(name).tone(name_tone).tracking(1.0))
+            .child(Label::new(code).tone(code_tone).tracking(1.0))
+            .into_any_element()
+    }
+}
+
+fn heading(title: &'static str, count: String) -> gpui::AnyElement {
+    let muted = |text: SharedString| Label::new(text).tone(Tone::Muted).tracking(1.0);
+    div()
+        .flex()
+        .justify_between()
+        .mt(px(10.0))
+        .mb(px(4.0))
+        .child(muted(title.into()))
+        .child(muted(count.into()))
+        .into_any_element()
+}
+
+fn key(group: &'static str, name: &'static str) -> ElementId {
+    (ElementId::from(group), name).into()
+}
+
+/// A focusable link, highlighted while it has keyboard focus.
+fn link(id: impl Into<ElementId>, label: &'static str, cx: &App) -> gpui::Stateful<gpui::Div> {
+    let blue = Theme::of(cx).blue;
+    div()
+        .id(id)
+        .role(Role::Link)
+        .aria_label(label)
+        .focusable()
+        .tab_stop(true)
+        .cursor_pointer()
+        .focus_visible(|style| style.bg(blue.opacity(0.25)))
+}
+
+impl Render for Gallery {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::of(cx);
+        let width = window.viewport_size().width.min(px(WIDEST)) - px(2.0 * PADDING);
+        let stage = width - px(INDEX + GUTTER);
+        self.catalog.update(cx, |catalog, _| catalog.fit(stage));
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .bg(theme.ink)
+            .text_color(theme.paper)
+            .font_family(theme.font.clone())
+            .text_size(px(11.0))
+            .line_height(px(13.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .gap(px(16.0))
+                    .w(width)
+                    .pt(px(PADDING))
+                    .child(self.header(cx))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_1()
+                            .min_h_0()
+                            .gap(px(GUTTER))
+                            .child(self.index(cx))
+                            .child(div().flex_none().w(stage).h_full().map(
+                                |stage| match &self.view {
+                                    Some(view) => stage.child(view.clone()),
+                                    None => stage.child(self.catalog.clone()),
+                                },
+                            )),
+                    ),
+            )
+    }
+}
