@@ -26,14 +26,19 @@ pub fn status(text: impl Into<SharedString>) -> impl IntoElement {
     Label::new(text).tone(Tone::Muted).tracking(1.0)
 }
 
-/// A sentence or two of muted text, wrapped to 36 columns.
+/// A sentence or two of muted text, as wide as a specimen.
 pub fn note(text: &'static str) -> impl IntoElement {
+    prose(text, 252.0)
+}
+
+/// A paragraph of muted text, wrapped at a width.
+pub fn prose(text: &'static str, width: f32) -> impl IntoElement {
     let words = text.split(' ').map(status);
     div()
         .flex()
         .flex_wrap()
         .gap_x(px(8.0))
-        .max_w(px(252.0))
+        .max_w(px(width))
         .children(words)
 }
 

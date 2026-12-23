@@ -5,10 +5,13 @@ use totemui::{Label, Tone};
 
 use crate::shared::Shared;
 
+#[cfg(test)]
+mod bench;
 mod catalog;
 mod consoles;
 mod instrument;
 mod parallax;
+mod parts;
 mod recipes;
 mod templates;
 
@@ -24,9 +27,14 @@ pub enum View {
     Consoles,
     Parallax,
     Templates,
+    /// A row of the recipes, reached by name.
+    Position,
+    /// The instrument on its own, which opens from it.
+    Board,
 }
 
 impl View {
+    /// The views with a tab.
     pub const ALL: [Self; 5] = [
         Self::Recipes,
         Self::Instrument,
@@ -38,6 +46,7 @@ impl View {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
+            .chain([Self::Position, Self::Board])
             .find(|view| view.name().eq_ignore_ascii_case(name))
     }
 
@@ -48,6 +57,8 @@ impl View {
             Self::Consoles => "Consoles",
             Self::Parallax => "Parallax",
             Self::Templates => "Templates",
+            Self::Position => "Position",
+            Self::Board => "Board",
         }
     }
 
@@ -58,13 +69,23 @@ impl View {
             Self::Consoles => "CONSOLES",
             Self::Parallax => "PARALLAX",
             Self::Templates => "TEMPLATES",
+            Self::Position => "POSITION",
+            Self::Board => "BOARD",
         }
     }
 
     pub fn build(self, shared: Entity<Shared>, cx: &mut App) -> AnyView {
+        use recipes::{Anchor, Recipes};
+        let mut recipes = |anchor| {
+            cx.new(|cx| Recipes::new(shared.clone(), cx).at(anchor))
+                .into()
+        };
         match self {
-            Self::Recipes => cx.new(|cx| recipes::Recipes::new(shared, cx)).into(),
-            Self::Instrument => cx.new(|cx| instrument::Instrument::new(shared, cx)).into(),
+            Self::Recipes => cx.new(|cx| Recipes::new(shared, cx)).into(),
+            // The instrument is a row of the recipes.
+            Self::Instrument => recipes(Anchor::Instrument),
+            Self::Position => recipes(Anchor::Position),
+            Self::Board => cx.new(|_| instrument::Board::new()).into(),
             Self::Consoles => cx.new(|cx| consoles::Consoles::new(shared, cx)).into(),
             Self::Parallax => cx.new(|cx| parallax::Parallax::new(shared, cx)).into(),
             Self::Templates => cx.new(|cx| templates::Templates::new(shared, cx)).into(),

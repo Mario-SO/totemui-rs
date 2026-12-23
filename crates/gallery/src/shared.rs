@@ -3,12 +3,14 @@
 use gpui::{App, Context, SharedString};
 use totemui::{BlipKind, Clock, Fps, Interval, LiveState, Playback, Point, ScopeBlip, WheelItem};
 
-const SAMPLES: [f64; 28] = [
+/// Where a gain has been, oldest first.
+pub const SAMPLES: [f64; 28] = [
     38.0, 42.0, 32.0, 35.0, 48.0, 52.0, 45.0, 45.0, 60.0, 80.0, 68.0, 35.0, 18.0, 25.0, 40.0, 45.0,
     35.0, 50.0, 60.0, 52.0, 65.0, 90.0, 78.0, 62.0, 65.0, 55.0, 60.0, 70.0,
 ];
 
-const MOVEMENT: [(f64, f64); 18] = [
+/// Where a point has been, oldest first.
+pub const MOVEMENT: [(f64, f64); 18] = [
     (-46.0, -26.0),
     (-39.0, -13.0),
     (-30.0, -5.0),
@@ -48,8 +50,6 @@ pub fn targets() -> [ScopeBlip; 5] {
     ]
 }
 
-// Some of these wait for their components to be ported.
-#[allow(dead_code)]
 pub struct Shared {
     pub clock: Clock,
     pub gain: f64,

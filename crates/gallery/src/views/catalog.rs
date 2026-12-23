@@ -4,11 +4,12 @@ use std::collections::HashMap;
 
 use gpui::{
     AnyView, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
-    ScrollAnchor, ScrollHandle, StatefulInteractiveElement, Styled, Window, div,
+    Role, ScrollAnchor, ScrollHandle, StatefulInteractiveElement, Styled, Window, div,
     prelude::FluentBuilder, px,
 };
-use totemui::{Button, Label, LabelOm, Theme, Tone};
+use totemui::{Button, Label, Theme, Tone};
 
+use super::parts;
 use crate::registry::{ENTRIES, Entry, Span, Stream};
 use crate::shared::Shared;
 
@@ -87,11 +88,11 @@ impl Catalog {
             let reset = cx.listener(move |catalog, _, _, cx| catalog.reset_one(entry, cx));
             let block = block(entry, slot.view.clone())
                 .child(
-                    div()
-                        .absolute()
-                        .top(px(6.0))
-                        .right(px(8.0))
-                        .child(Button::new("reset", "RESET").on_click(reset)),
+                    div().absolute().top(px(6.0)).right(px(8.0)).child(
+                        Button::new("reset", "RESET")
+                            .aria_label(format!("Reset {}", entry.name))
+                            .on_click(reset),
+                    ),
                 )
                 .border_r(px(1.0))
                 .border_b(px(1.0))
@@ -101,7 +102,13 @@ impl Catalog {
                     Span::Two => block.col_span(self.columns.min(2)),
                     Span::Full => block.col_span_full(),
                 });
-            Some(block.id(entry.id).anchor_scroll(Some(slot.anchor.clone())))
+            Some(
+                block
+                    .id(entry.id)
+                    .role(Role::Region)
+                    .aria_label(entry.name)
+                    .anchor_scroll(Some(slot.anchor.clone())),
+            )
         });
         div()
             .grid()
@@ -139,7 +146,7 @@ impl Render for Catalog {
             div()
                 .mt(px(6.0))
                 .mb(px(4.0))
-                .child(Label::new(text).tone(tone).om(LabelOm::new().rule(true)))
+                .child(parts::title(text, tone))
         };
         div()
             .id("catalog")

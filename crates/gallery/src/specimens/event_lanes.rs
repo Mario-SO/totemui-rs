@@ -9,12 +9,12 @@ use crate::shared::Shared;
 
 named!(LaneDensity { Full, Sparse });
 
-fn tracks() -> Rc<[LaneTrack]> {
+/// Four tracks of a minute. Three in four hats are detail.
+pub fn tracks() -> Rc<[LaneTrack]> {
     let square = |time: u32| LaneEvent::new(time, MarkerShape::Square);
     let dot = |time: u32| LaneEvent::new(time, MarkerShape::Dot);
-    let hat = (0..29).map(|index| {
-        LaneEvent::new(2 * (index + 1), MarkerShape::Tick).detail(!(index as u32).is_multiple_of(4))
-    });
+    let hat = (0..29)
+        .map(|index| LaneEvent::new(2 * (index + 1), MarkerShape::Tick).detail(index % 4 != 3));
     [
         LaneTrack::new("kick", "KCK", [4, 12, 20, 28, 36, 44, 52].map(square)),
         LaneTrack::new("snare", "SNR", [8, 16, 32, 40, 56].map(dot)),

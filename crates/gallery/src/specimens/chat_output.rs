@@ -8,7 +8,8 @@ use crate::shared::Shared;
 named!(ChatHighlight { Marker, Ink, Off });
 named!(ChatSize { Reading, Compact });
 
-fn response() -> [ChatRun; 9] {
+/// An answer with its figures highlighted.
+pub fn response() -> [ChatRun; 9] {
     [
         ChatRun::new("Play a click every "),
         ChatRun::new("10\u{a0}ms").highlight(Face::Blue),
