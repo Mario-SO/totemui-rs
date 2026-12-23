@@ -35,6 +35,7 @@ mod step_grid;
 mod stepper;
 mod switch;
 mod table;
+mod tabs;
 mod tags;
 mod text_input;
 mod timeline;
