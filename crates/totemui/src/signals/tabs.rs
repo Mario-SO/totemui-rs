@@ -304,7 +304,6 @@ impl RenderOnce for Tabs {
         let core = div()
             .flex()
             .flex_col()
-            .items_start()
             .min_w_0()
             .max_w_full()
             .child(list)

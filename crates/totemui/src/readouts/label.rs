@@ -4,12 +4,16 @@ use gpui::{
 };
 
 use crate::internal::frame::{Announcement, LINE_HEIGHT, Readout, Regions, Shell};
+use crate::internal::paragraph::Paragraph;
 use crate::internal::text::{Text, shape_plain, tracked_width};
 use crate::theme::Theme;
 use crate::types::Tone;
 
 /// A quarter of a pixel tighter than other text.
 const TRACKING: f32 = 0.75;
+
+/// The height of a line in a label of several.
+const PROSE_LINE_HEIGHT: f32 = 16.0;
 
 /// What a [`Label`] shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +62,7 @@ pub struct Label {
     text: SharedString,
     tone: Option<Tone>,
     tracking: Option<f32>,
+    wrap: bool,
     om: Option<LabelOm>,
     shell: Shell<LabelReading>,
 }
@@ -69,6 +74,7 @@ impl Label {
             text: text.into(),
             tone: None,
             tracking: None,
+            wrap: false,
             om: None,
             shell: Shell::default(),
         }
@@ -84,6 +90,13 @@ impl Label {
     /// line up with the text beside them.
     pub fn tracking(mut self, tracking: f32) -> Self {
         self.tracking = Some(tracking);
+        self
+    }
+
+    /// Go on below when the container is full, and at every newline, with room between the lines
+    /// to read a sentence or two. Without it, a label is one line.
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        self.wrap = wrap;
         self
     }
 
@@ -155,6 +168,22 @@ impl RenderOnce for Label {
         let om = self.om.unwrap_or_default();
         let tracking = self.tracking.unwrap_or(TRACKING);
 
+        // Half the tracking adjustment, to center each glyph in its cell.
+        let shift = (1.0 - tracking) / 2.0;
+        let text = if self.wrap {
+            // A line moves its glyphs alone. A paragraph moves as a whole.
+            div()
+                .relative()
+                .left(px(shift))
+                .top(px(1.0))
+                .min_w_0()
+                .line_height(px(PROSE_LINE_HEIGHT))
+                .child(Paragraph::new(self.text).tracking(tracking))
+        } else {
+            let line = Text::new(self.text).tracking(tracking);
+            div().flex_none().child(line.shift(shift, 1.0))
+        };
+
         let core = div()
             .flex()
             .items_center()
@@ -164,12 +193,7 @@ impl RenderOnce for Label {
                 core.child(div().flex_none().w(px(2.0)).h(px(LINE_HEIGHT)).bg(color))
             })
             .children(om.id.map(|id| Text::new(id).color(theme.muted).lowered()))
-            // Half the tracking adjustment, to center each glyph in its cell.
-            .child(
-                Text::new(self.text)
-                    .tracking(tracking)
-                    .shift((1.0 - tracking) / 2.0, 1.0),
-            );
+            .child(text);
         let announcement = Announcement::text(reading.text.clone());
         self.shell
             .announce(&reading, announcement, core, window, cx)

@@ -256,3 +256,17 @@ fn disabled_it_is_locked(cx: &mut TestAppContext) {
     assert_eq!(text(cx), "onex");
     assert!(commits.take().is_empty());
 }
+
+#[gpui::test]
+fn enter_submits_whether_or_not_the_text_changed(cx: &mut TestAppContext) {
+    let sent = Log::new();
+    let submit = sent.clone();
+    let cx = mount(cx, move |_, _| {
+        TextInput::new("message", "MESSAGE", "HI").on_submit(submit.listener())
+    });
+    cx.keys("tab enter enter");
+    cx.simulate_input("!");
+    cx.update(|window, cx| window.blur(cx));
+    cx.run_until_parked();
+    assert_eq!(sent.take(), ["HI", "HI"]);
+}

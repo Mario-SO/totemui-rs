@@ -161,6 +161,7 @@ pub struct TextInput {
     disabled: bool,
     on_change: Option<Handler<SharedString>>,
     on_commit: Option<Handler<Edit<SharedString>>>,
+    on_submit: Option<Handler<SharedString>>,
     on_selection_change: Option<Handler<Range<usize>>>,
     on_focus: Option<Handler<bool>>,
     om: TextInputOm,
@@ -184,6 +185,7 @@ impl TextInput {
             disabled: false,
             on_change: None,
             on_commit: None,
+            on_submit: None,
             on_selection_change: None,
             on_focus: None,
             om: TextInputOm::new(),
@@ -206,6 +208,16 @@ impl TextInput {
         on_commit: impl Fn(&Edit<SharedString>, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_commit = Some(Rc::new(on_commit));
+        self
+    }
+
+    /// Run this on Enter with the value, whether or not it changed. It is for sending a message or
+    /// giving an answer, which a field should not do because focus left it.
+    pub fn on_submit(
+        mut self,
+        on_submit: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_submit = Some(Rc::new(on_submit));
         self
     }
 
@@ -314,7 +326,7 @@ impl RenderOnce for TextInput {
                 }
             }
         };
-        let on_focus = self.on_focus;
+        let (on_focus, on_submit) = (self.on_focus, self.on_submit);
         editor.update(cx, |editor, _| {
             let commit = commit.clone();
             editor.on_focus(move |focused, window, cx| {
@@ -388,6 +400,10 @@ impl RenderOnce for TextInput {
                         } else if event.keystroke.key == "enter" && !editor.read(cx).is_composing()
                         {
                             commit(window, cx);
+                            if let Some(on_submit) = &on_submit {
+                                cx.stop_propagation();
+                                on_submit(&value.get(cx), window, cx);
+                            }
                         }
                     })
             });

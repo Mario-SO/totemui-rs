@@ -1,6 +1,6 @@
 //! What readouts say. How they look is checked by eye, in the gallery.
 
-use gpui::TestAppContext;
+use gpui::{InteractiveElement, ParentElement, Styled, TestAppContext, div, px};
 use totemui::{Delta, Label, Meter, Sparkline, StateLamp, Value, prelude::*};
 
 use crate::support::{Hands, mount};
@@ -37,4 +37,34 @@ fn readouts_need_nothing_else(cx: &mut TestAppContext) {
     mount(cx, |_, _| Delta::new(50, 70));
     mount(cx, |_, _| StateLamp::new(true));
     mount(cx, |_, _| Sparkline::new(Vec::<f64>::new()));
+}
+
+#[gpui::test]
+fn a_wrapping_label_breaks_into_lines(cx: &mut TestAppContext) {
+    let height = |cx: &mut TestAppContext, wrap| {
+        let cx = mount(cx, move |_, _| {
+            div()
+                .debug_selector(|| "label".into())
+                .w(px(60.0))
+                .child(Label::new("ONE TWO THREE").wrap(wrap))
+        });
+        cx.debug_bounds("label").unwrap().size.height
+    };
+    assert_eq!(height(cx, false), px(13.0));
+    assert_eq!(height(cx, true), px(32.0));
+}
+
+#[gpui::test]
+fn a_value_grows_by_whole_pixels(cx: &mut TestAppContext) {
+    let size = |cx: &mut TestAppContext, scale| {
+        let cx = mount(cx, move |_, _| {
+            div()
+                .debug_selector(|| "value".into())
+                .child(Value::new("T-00:20").scale(scale))
+        });
+        cx.debug_bounds("value").unwrap().size
+    };
+    let (one, three) = (size(cx, 1), size(cx, 3));
+    assert_eq!(three.height, one.height * 3.0);
+    assert!((three.width - one.width * 3.0).abs() < px(1.0));
 }

@@ -39,7 +39,7 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | In the browser | Here |
 | --- | --- |
 | Class names, `style` and native attributes | None. Restyle through `Theme`, resize through the component's own methods, and place it with a `div` |
-| `name`, `form` and form reset | None. Collect values in `on_commit`, and reset by passing the initial value |
+| `name`, `form` and form reset | None. Collect values in `on_commit`, send them from `on_submit` of a `TextInput`, and reset by passing the initial value |
 | Server rendering, `'use client'` | Nothing to do |
 | `prefers-reduced-motion` | GPUI's `cx.reduce_motion()`, which reads the platform setting |
 | Forced colors | None. Set a `Theme` with the contrast you need |
@@ -47,6 +47,7 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | `aria-disabled` | GPUI 0.3 has no such state. A disabled control leaves the tab order and offers no actions |
 | Text selection | Only in `TextInput` and `CommandMenu`. GPUI's text elements cannot be selected |
 | A native text field | Drawn and edited by the library, with the platform's own keys, clipboard and input methods. There is no context menu, spell checker or autofill. Assistive technology reads the text, but GPUI 0.3 cannot tell it where the caret is or let it set the text |
+| `zoom` on a `Value`, and text of several lines in a `Label` | `Value::scale(3)`, `Label::wrap(true)` |
 | `placeholder`, `maxLength`, `autoFocus`, `onFocus`, `onBlur`, `onSelectionChange` on a `TextInput` | `.placeholder(…)`, `.max_length(…)`, `.auto_focus(true)`, `.on_focus_change(…)`, `.on_selection_change(…)`. A selection is a range of bytes |
 | A shortcut without ⌘ or Ctrl while typing | The same: `Bindings` leaves such keys to the field |
 | The list a `<select>` opens | Drawn by the library, below the field or above it when there is no room. Arrows, Home, End, typing, Escape and dragging to an option work as in a native one |

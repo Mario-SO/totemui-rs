@@ -1,4 +1,4 @@
-use gpui::{IntoElement, ParentElement, TestAppContext, div};
+use gpui::{InteractiveElement, IntoElement, ParentElement, Styled, TestAppContext, div, px};
 use totemui::{TabItem, Tabs};
 
 use crate::support::{Hands, Log, mount};
@@ -72,4 +72,19 @@ fn without_a_child_there_is_no_panel(cx: &mut TestAppContext) {
     cx.click(12.0 + 2.0 * 27.6, 10.0);
     assert_eq!(cx.focused(), None);
     assert_eq!(cx.aria("A")["selected"], true);
+}
+
+#[gpui::test]
+fn the_line_under_the_tabs_is_as_wide_as_the_view(cx: &mut TestAppContext) {
+    let cx = mount(cx, |_, _| {
+        let view = div()
+            .debug_selector(|| "view".into())
+            .child(div().h(px(9.0)));
+        let wide = div().w(px(300.0));
+        Tabs::new("tabs", "Tabs", "a", [TabItem::new("a", "A")])
+            .child(view)
+            .child(wide)
+    });
+    let view = cx.debug_bounds("view").unwrap();
+    assert_eq!(view.size.width, px(300.0));
 }

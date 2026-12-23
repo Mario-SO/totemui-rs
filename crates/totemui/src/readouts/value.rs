@@ -5,10 +5,10 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 
-use crate::internal::frame::{Announcement, Readout, Regions, Shell};
+use crate::internal::frame::{Announcement, FONT_SIZE, Readout, Regions, Shell};
 use crate::internal::number;
 use crate::internal::part::{Supplied, SuppliedKind};
-use crate::internal::text::Text;
+use crate::internal::text::{TRACKING, Text};
 use crate::readouts::Label;
 use crate::theme::Theme;
 use crate::types::Tone;
@@ -125,6 +125,7 @@ pub struct Value {
     value: Quantity,
     format: Option<number::Format>,
     treatment: Option<Treatment>,
+    scale: u8,
     om: ValueOm,
     shell: Shell<ValueReading>,
 }
@@ -136,6 +137,7 @@ impl Value {
             value: value.into(),
             format: None,
             treatment: None,
+            scale: 1,
             om: ValueOm::new(),
             shell: Shell::default(),
         }
@@ -150,6 +152,13 @@ impl Value {
     /// How the value stands out.
     pub fn treatment(mut self, treatment: Treatment) -> Self {
         self.treatment = Some(treatment);
+        self
+    }
+
+    /// Draw the value this many times as large, for a clock or a title. Its captions keep their
+    /// size.
+    pub fn scale(mut self, scale: u8) -> Self {
+        self.scale = scale.max(1);
         self
     }
 
@@ -233,6 +242,8 @@ impl RenderOnce for Value {
         let prefix = caption(self.om.prefix);
         let unit = caption(self.om.unit);
 
+        let scale = f32::from(self.scale);
+
         let core = div()
             .flex()
             .items_center()
@@ -241,9 +252,10 @@ impl RenderOnce for Value {
             .child(
                 div()
                     .flex_none()
-                    .px(px(2.0))
-                    .py(px(1.0))
-                    .line_height(px(11.0))
+                    .px(px(2.0 * scale))
+                    .py(px(scale))
+                    .text_size(px(FONT_SIZE * scale))
+                    .line_height(px(11.0 * scale))
                     .text_color(match treatment {
                         Treatment::Inverse => theme.ink,
                         Treatment::Plain => theme.paper,
@@ -252,7 +264,7 @@ impl RenderOnce for Value {
                     .when(treatment == Treatment::Inverse, |value| {
                         value.bg(theme.paper)
                     })
-                    .child(Text::new(text.clone())),
+                    .child(Text::new(text.clone()).tracking(TRACKING * scale)),
             )
             .children(unit);
         self.shell
