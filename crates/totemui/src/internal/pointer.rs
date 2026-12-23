@@ -5,7 +5,8 @@ use std::rc::Rc;
 
 use gpui::{
     App, Bounds, Canvas, CursorStyle, DispatchPhase, ElementId, Hitbox, HitboxBehavior,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Styled, Window, canvas,
+    MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, Styled,
+    Window, canvas,
 };
 
 use crate::internal::state::key;
@@ -93,6 +94,52 @@ pub(crate) fn drag_sheet(
                     let (shift, clicks) = (event.modifiers.shift, event.click_count);
                     let drag = at(bounds, event.position, Phase::End, shift, clicks);
                     on_drag(&drag, window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
+}
+
+/// An invisible sheet over the surrounding `relative` element that reports where the pointer rests
+/// on it, in pixels from its corner, and `None` once it leaves. A pointer with the primary button
+/// down is dragging, and not reported. It sets the cursor, so put it over a [`drag_sheet`].
+pub(crate) fn hover_sheet(
+    id: &ElementId,
+    cursor: CursorStyle,
+    window: &mut Window,
+    cx: &mut App,
+    on_hover: impl Fn(Option<(f64, f64)>, &mut Window, &mut App) + 'static,
+) -> Canvas<Hitbox> {
+    let over = window
+        .use_keyed_state(key(id, "hover"), cx, |_, _| Rc::new(Cell::new(false)))
+        .read(cx)
+        .clone();
+    let on_hover = Rc::new(on_hover);
+
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |bounds, hitbox, window, _| {
+            window.set_cursor_style(cursor, &hitbox);
+            window.on_mouse_event({
+                let (over, on_hover) = (over.clone(), on_hover.clone());
+                move |event: &MouseMoveEvent, phase, window, cx| {
+                    let dragging = event.pressed_button == Some(MouseButton::Left);
+                    if phase != DispatchPhase::Capture || dragging {
+                        return;
+                    }
+                    let inside = hitbox.is_hovered(window);
+                    if over.replace(inside) || inside {
+                        let offset = event.position - bounds.origin;
+                        let place = inside.then(|| (offset.x.to_f64(), offset.y.to_f64()));
+                        on_hover(place, window, cx);
+                    }
+                }
+            });
+            window.on_mouse_event(move |_: &MouseExitEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture && over.replace(false) {
+                    on_hover(None, window, cx);
                 }
             });
         },

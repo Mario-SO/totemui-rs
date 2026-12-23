@@ -19,6 +19,7 @@ mod fader;
 mod option_row;
 mod panel;
 mod parallax;
+mod piano;
 mod range_selector;
 mod readouts;
 mod scrubber;

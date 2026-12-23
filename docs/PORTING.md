@@ -81,7 +81,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
 | ⬜ | `Envelope` | `env` | `src/lib/signals/Envelope.tsx` | [`envelope.rs`](../crates/totemui/src/signals/envelope.rs) |
 | ✅ | `CommandMenu` | `cmd` | `src/lib/signals/CommandMenu.tsx` | [`command_menu.rs`](../crates/totemui/src/signals/command_menu.rs) |
-| ⬜ | `Piano` | `piano` | `src/lib/signals/Piano.tsx` | [`piano.rs`](../crates/totemui/src/signals/piano.rs) |
+| ✅ | `Piano` | `piano` | `src/lib/signals/Piano.tsx` | [`piano.rs`](../crates/totemui/src/signals/piano.rs) |
 
 ### Readouts
 
