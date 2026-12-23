@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use crate::internal::frame::{Announcement, LINE_HEIGHT, Readout, Regions, Shell};
-use crate::internal::text::Text;
+use crate::internal::text::{Text, shape_plain, tracked_width};
 use crate::theme::Theme;
 use crate::types::Tone;
 
@@ -118,6 +118,19 @@ impl Label {
     pub(crate) fn inside(mut self) -> Self {
         self.tracking.get_or_insert(crate::internal::text::TRACKING);
         self
+    }
+
+    /// How wide a column has to be for `labels`, in whole pixels.
+    pub(crate) fn widest<'a>(
+        labels: impl IntoIterator<Item = &'a SharedString>,
+        theme: &Theme,
+        window: &Window,
+    ) -> f32 {
+        let widths = labels.into_iter().map(|label| {
+            let line = shape_plain(label.clone(), theme, window);
+            f32::from(tracked_width(&line, TRACKING))
+        });
+        widths.fold(0.0, f32::max).round()
     }
 }
 

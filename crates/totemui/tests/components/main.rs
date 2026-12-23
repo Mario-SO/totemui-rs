@@ -22,6 +22,7 @@ mod range_selector;
 mod readouts;
 mod scrubber;
 mod selector;
+mod step_grid;
 mod switch;
 mod text_input;
 mod timeline;
