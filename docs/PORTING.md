@@ -24,6 +24,11 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | String unions such as `tone="blue"` | Enums such as `Tone::Blue` |
 | `--tt-ink` and the other tokens | Fields of `Theme`. `Theme { … }.set(cx)` changes them everywhere, `ThemeScope` inside one element |
 | `createClock(15)`, `useClockFps(clock)` | `Clock::new(Fps::Fps15, cx)`, and `cx.observe(clock.entity(), …)` |
+| `range` on a `Spectrum` or a `Chart` | `.span(…)`, because `.range(…)` is always `min` and `max` |
+| `from` and `to` on a `Piano` | `.range(48, 72)` |
+| `onNoteOn(note, edit)`, `onNoteOff(note)` | `.on_note_on(…)`, which receives a `&PianoNote` with all three, and `.on_note_off(…)` |
+| `Track` in `EventLanes` | `LaneTrack` |
+| `playhead: { at: 24, om }` on `EventLanes` | `.playhead(24.0)`, or `LanePlayhead::new(24.0).with(…)` to adjust it |
 | `<Layer d={1}>` | `Layer::new(1.0, child)` |
 | `useParallax()` | `totemui::parallax(cx)`, while rendering |
 | `useBindings({ 'Shift+A': arm })` | `Bindings::new("app").whole_window().on("Shift+A", …)`, around the window |
@@ -50,7 +55,11 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | `--tt-tree-width`, `--tt-command-width` | `.width(…)` |
 | `--tt-dropdown-arrow` | A `ThemeScope` around the `Dropdown` that changes `blue` |
 | The two hidden range inputs of an `XYPad` | Two sliders with nothing to see, one for each axis, over the whole pad |
-| A mark centered on a contact of a `Scope`, or a slot on its place around a `WheelSelector` | The same, rounded to a whole pixel where CSS leaves half of one |
+| The hidden range inputs of a `RangeSelector` and an `Envelope` | Sliders with nothing to see, one for each end or stage |
+| The `<table>` in a `Heatmap`, and the `title` of a cell | Table roles and a tooltip. Both need an `.id(…)`, like every description of a readout |
+| `mix-blend-mode: difference` under the playhead of a `StepGrid` | GPUI has no blend modes. The library works out the color of each pixel |
+| `--tt-waveform`, `--tt-spectrum` | `.tone(…)` |
+| A mark centered on a contact of a `Scope`, a slot on its place around a `WheelSelector`, or an icon in an `EventLanes` row | The same, rounded to a whole pixel where CSS leaves half of one |
 | The clock a `Scope` turns by | `.clock(&clock)`. Without it the scope runs one of its own at 15 frames a second |
 | Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
@@ -71,7 +80,7 @@ Two more things follow from GPUI:
 
 ## Checklist
 
-An unfinished component is a file with nothing but a comment. It exports nothing, and the gallery shows NOT PORTED YET in its place.
+An unfinished view is a file with nothing but a comment. The gallery shows NOT PORTED YET in its place.
 
 ### Signals
 
