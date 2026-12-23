@@ -101,9 +101,9 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | `Chip` | `chip` | `src/lib/readouts/Chip.tsx` | [`chip.rs`](../crates/totemui/src/readouts/chip.rs) |
 | ⬜ | `FrequencyTag` | `ftag` | `src/lib/readouts/FrequencyTag.tsx` | [`frequency_tag.rs`](../crates/totemui/src/readouts/frequency_tag.rs) |
 | ✅ | `Marker` | `mark` | `src/lib/readouts/Marker.tsx` | [`marker.rs`](../crates/totemui/src/readouts/marker.rs) |
-| ⬜ | `EventLanes` | `lane` | `src/lib/readouts/EventLanes.tsx` | [`event_lanes.rs`](../crates/totemui/src/readouts/event_lanes.rs) |
-| ⬜ | `Playhead` | `play` | `src/lib/readouts/Playhead.tsx` | [`playhead.rs`](../crates/totemui/src/readouts/playhead.rs) |
-| ⬜ | `TimeAxis` | `axis` | `src/lib/readouts/TimeAxis.tsx` | [`time_axis.rs`](../crates/totemui/src/readouts/time_axis.rs) |
+| ✅ | `EventLanes` | `lane` | `src/lib/readouts/EventLanes.tsx` | [`event_lanes.rs`](../crates/totemui/src/readouts/event_lanes.rs) |
+| ✅ | `Playhead` | `play` | `src/lib/readouts/Playhead.tsx` | [`playhead.rs`](../crates/totemui/src/readouts/playhead.rs) |
+| ✅ | `TimeAxis` | `axis` | `src/lib/readouts/TimeAxis.tsx` | [`time_axis.rs`](../crates/totemui/src/readouts/time_axis.rs) |
 | ⬜ | `Callout` | `call` | `src/lib/readouts/Callout.tsx` | [`callout.rs`](../crates/totemui/src/readouts/callout.rs) |
 | ✅ | `Live` | `live` | `src/lib/readouts/Live.tsx` | [`live.rs`](../crates/totemui/src/readouts/live.rs) |
 | ⬜ | `WheelSlot` | `wslot` | `src/lib/readouts/WheelSlot.tsx` | [`wheel_slot.rs`](../crates/totemui/src/readouts/wheel_slot.rs) |

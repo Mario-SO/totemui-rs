@@ -150,6 +150,15 @@ impl<T: Clone + PartialEq + 'static, D: Clone + 'static> Editing<T, D> {
         self.finish(window, cx);
     }
 
+    /// Put the value back once the control is disabled, without waiting for the gesture to end.
+    /// Call this while rendering.
+    pub(crate) fn cancel_if_disabled(&self, window: &Window, cx: &mut App) {
+        if self.disabled && self.session.read(cx).is_some() {
+            let editing = self.clone();
+            window.defer(cx, move |window, cx| editing.cancel(window, cx));
+        }
+    }
+
     /// Put the value back, but hold on to the gesture until it ends on its own. This is what
     /// Escape does: a button that is still down must not start another edit.
     pub(crate) fn abandon(&self, window: &mut Window, cx: &mut App) {

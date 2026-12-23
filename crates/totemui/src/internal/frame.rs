@@ -194,6 +194,25 @@ impl<R: 'static> Shell<R> {
             })
     }
 
+    /// Announce a piece of the readout on its own, under a name that no other piece has. Like the
+    /// readout, it stays silent until the caller gives an id.
+    pub(crate) fn piece(
+        &self,
+        name: impl Into<SharedString>,
+        announcement: Announcement,
+        piece: Div,
+    ) -> AnyElement {
+        match &self.id {
+            Some(id) => piece
+                .id((id.clone(), name))
+                .role(announcement.role)
+                .aria_label(announcement.label)
+                .when_some(announcement.value, |node, value| node.aria_value(value))
+                .into_any_element(),
+            None => piece.into_any_element(),
+        }
+    }
+
     /// Lay a readout out, and announce it if the caller gave it an id.
     pub(crate) fn announce(
         mut self,

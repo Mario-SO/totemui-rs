@@ -94,6 +94,7 @@ impl TimeOm {
 #[derive(IntoElement)]
 pub struct Time {
     input: TimeInput,
+    tone: Option<Tone>,
     om: TimeOm,
     shell: Shell<TimeReading>,
 }
@@ -103,6 +104,7 @@ impl Time {
     pub fn new(input: TimeInput) -> Self {
         Self {
             input,
+            tone: None,
             om: TimeOm::new(),
             shell: Shell::default(),
         }
@@ -131,6 +133,12 @@ impl Time {
     /// Set the optional parts.
     pub fn om(mut self, om: TimeOm) -> Self {
         self.om = om;
+        self
+    }
+
+    /// Set the color of the digits.
+    pub(crate) fn toned(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
         self
     }
 }
@@ -239,10 +247,10 @@ impl RenderOnce for Time {
                         row.child(Glyph::new(&art::ADVANCE).color(theme.green))
                     })
                     .child(Text::new(reading.text.clone()).lowered().color(
-                        if matches!(input, TimeInput::Remaining(_)) {
-                            theme.red
-                        } else {
-                            theme.paper
+                        match (self.tone, input) {
+                            (Some(tone), _) => theme.tone(tone),
+                            (None, TimeInput::Remaining(_)) => theme.red,
+                            (None, _) => theme.paper,
                         },
                     ))
                     .children(fraction)

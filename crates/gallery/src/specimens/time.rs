@@ -23,7 +23,7 @@ named!(Format {
 });
 
 /// 2026-12-19, 13:04:32 UTC.
-const STAMP: Duration = Duration::from_secs(1_797_685_472);
+pub(super) const STAMP: Duration = Duration::from_secs(1_797_685_472);
 
 pub struct TimeSpecimen {
     shared: Entity<Shared>,

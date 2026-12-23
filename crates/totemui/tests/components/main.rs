@@ -18,4 +18,5 @@ mod parallax;
 mod readouts;
 mod selector;
 mod switch;
+mod timeline;
 mod trigger_pad;
