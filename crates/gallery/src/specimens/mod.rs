@@ -1,7 +1,6 @@
 //! One specimen for each component, with switches for its optional parts.
 
-use gpui::{Context, Entity, IntoElement, Render, Window};
-use totemui::{Label, Tone};
+use gpui::{Context, Entity, Render};
 
 use crate::shared::Shared;
 
@@ -136,19 +135,4 @@ pub use xy_pad::XYPadSpecimen;
 /// A view in the catalog. Resetting an entry builds a new one.
 pub trait Specimen: Render + Sized + 'static {
     fn new(shared: Entity<Shared>, cx: &mut Context<Self>) -> Self;
-}
-
-/// Stands in for a specimen whose component is not ported yet.
-pub struct Pending;
-
-impl Specimen for Pending {
-    fn new(_: Entity<Shared>, _: &mut Context<Self>) -> Self {
-        Self
-    }
-}
-
-impl Render for Pending {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        Label::new("NOT PORTED YET").tone(Tone::Muted)
-    }
 }

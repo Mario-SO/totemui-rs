@@ -12,6 +12,7 @@ mod support;
 mod alert;
 mod bindings;
 mod button;
+mod chart;
 mod chat_output;
 mod command_menu;
 mod counter;
