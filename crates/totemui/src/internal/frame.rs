@@ -194,6 +194,11 @@ impl<R: 'static> Shell<R> {
             })
     }
 
+    /// The id the caller gave a readout, if any.
+    pub(crate) fn id(&self) -> Option<&ElementId> {
+        self.id.as_ref()
+    }
+
     /// Announce a piece of the readout on its own, under a name that no other piece has. Like the
     /// readout, it stays silent until the caller gives an id.
     pub(crate) fn piece(

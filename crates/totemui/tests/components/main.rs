@@ -23,6 +23,7 @@ mod option_row;
 mod panel;
 mod parallax;
 mod piano;
+mod plots;
 mod position;
 mod range_selector;
 mod readouts;
