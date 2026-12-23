@@ -95,6 +95,7 @@ impl TimeOm {
 pub struct Time {
     input: TimeInput,
     tone: Option<Tone>,
+    advances: bool,
     om: TimeOm,
     shell: Shell<TimeReading>,
 }
@@ -105,6 +106,7 @@ impl Time {
         Self {
             input,
             tone: None,
+            advances: true,
             om: TimeOm::new(),
             shell: Shell::default(),
         }
@@ -133,6 +135,12 @@ impl Time {
     /// Set the optional parts.
     pub fn om(mut self, om: TimeOm) -> Self {
         self.om = om;
+        self
+    }
+
+    /// Leave out the sign that an elapsed time is running.
+    pub(crate) fn still(mut self) -> Self {
+        self.advances = false;
         self
     }
 
@@ -210,6 +218,7 @@ impl RenderOnce for Time {
         let theme = Theme::of(cx);
         let reading = expect("Time", read(self.input));
         let input = self.input;
+        let advances = self.advances && matches!(input, TimeInput::Elapsed(_));
         let relative = matches!(input, TimeInput::Relative(_));
         let announcement = Announcement {
             role: Role::Time,
@@ -243,7 +252,7 @@ impl RenderOnce for Time {
                 div()
                     .flex()
                     .items_center()
-                    .when(matches!(input, TimeInput::Elapsed(_)), |row| {
+                    .when(advances, |row| {
                         row.child(Glyph::new(&art::ADVANCE).color(theme.green))
                     })
                     .child(Text::new(reading.text.clone()).lowered().color(

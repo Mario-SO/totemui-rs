@@ -1,7 +1,7 @@
 //! Values that several specimens show at once: move the fader, and the meter follows.
 
 use gpui::{App, Context, SharedString};
-use totemui::{BlipKind, Clock, Fps, Interval, LiveState, Point, ScopeBlip, WheelItem};
+use totemui::{BlipKind, Clock, Fps, Interval, LiveState, Playback, Point, ScopeBlip, WheelItem};
 
 const SAMPLES: [f64; 28] = [
     38.0, 42.0, 32.0, 35.0, 48.0, 52.0, 45.0, 45.0, 60.0, 80.0, 68.0, 35.0, 18.0, 25.0, 40.0, 45.0,
@@ -46,15 +46,6 @@ pub fn targets() -> [ScopeBlip; 5] {
         ScopeBlip::new("04", (37.0, -25.0), BlipKind::Cross),
         ScopeBlip::new("05", (0.0, -42.0), BlipKind::Dot),
     ]
-}
-
-// The Transport specimen, still to be ported, is what starts and stops playback.
-#[allow(dead_code)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Playback {
-    Paused,
-    Playing,
-    Stopped,
 }
 
 // Some of these wait for their components to be ported.

@@ -38,5 +38,6 @@ mod table;
 mod tags;
 mod text_input;
 mod timeline;
+mod transport;
 mod trigger_pad;
 mod wheel;
