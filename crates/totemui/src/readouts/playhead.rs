@@ -110,22 +110,22 @@ impl Playhead {
         self.flipped = flipped;
         self
     }
+
+    /// Draw a cursor `height` pixels tall at `x`, and the trail behind it.
+    pub(crate) fn cursor(pen: &mut Pen, x: f32, height: f32, trail: bool, theme: &Theme) {
+        if trail {
+            // The pattern starts with the trail, wherever that is.
+            pen.move_by(x - TRAIL, 0.0);
+            pen.dither(0.0, 0.0, TRAIL, height, 2.0, Cells::Odd, theme.line);
+            pen.move_by(TRAIL - x, 0.0);
+        }
+        pen.rect(x, 0.0, 1.0, height, theme.paper);
+        pen.rect(x - 2.0, 0.0, 5.0, 3.0, theme.paper);
+    }
 }
 
 /// How far the trail reaches behind the cursor.
 pub(crate) const TRAIL: f32 = 24.0;
-
-/// Draw a cursor `height` pixels tall at `x`, and the trail behind it.
-pub(crate) fn cursor(pen: &mut Pen, x: f32, height: f32, trail: bool, theme: &Theme) {
-    if trail {
-        // The pattern starts with the trail, wherever that is.
-        pen.move_by(x - TRAIL, 0.0);
-        pen.dither(0.0, 0.0, TRAIL, height, 2.0, Cells::Odd, theme.line);
-        pen.move_by(TRAIL - x, 0.0);
-    }
-    pen.rect(x, 0.0, 1.0, height, theme.paper);
-    pen.rect(x - 2.0, 0.0, 5.0, 3.0, theme.paper);
-}
 
 impl Regions for Playhead {
     type Reading = PlayheadReading;
@@ -152,7 +152,7 @@ impl RenderOnce for Playhead {
 
         let core = drawing(width, height, move |pen, _| {
             let trail = treatment != PlayheadTreatment::Solid;
-            cursor(pen, at, height, trail, &theme);
+            Self::cursor(pen, at, height, trail, &theme);
             if !overlay {
                 pen.rect(0.0, height - 1.0, width, 1.0, theme.line);
             }

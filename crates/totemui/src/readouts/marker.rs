@@ -1,8 +1,8 @@
-use gpui::{App, IntoElement, RenderOnce, Role, Window};
+use gpui::{App, Hsla, IntoElement, RenderOnce, Role, Window};
 
 use crate::internal::art::{self, Art};
 use crate::internal::frame::{Announcement, Readout, Regions, Shell};
-use crate::internal::pixels::{Turn, drawing};
+use crate::internal::pixels::{Pen, Turn, drawing};
 use crate::theme::Theme;
 use crate::types::Tone;
 
@@ -83,6 +83,14 @@ impl MarkerShape {
             Self::Peak => &art::MARKER_PEAK,
             Self::Cap => &art::MARKER_CAP,
         }
+    }
+
+    /// Draw it on the column `x`, in the middle of a band `height` pixels tall at `top`.
+    pub(crate) fn draw(self, pen: &mut Pen, x: f32, top: f32, height: f32, color: Hsla) {
+        let art = self.art();
+        let left = x - (art.width() as f32 / 2.0).floor();
+        let top = top + ((height - art.height() as f32) / 2.0).ceil();
+        pen.art(left, top, art, Turn::None, color);
     }
 }
 

@@ -16,6 +16,7 @@ mod fader;
 mod option_row;
 mod parallax;
 mod readouts;
+mod scrubber;
 mod selector;
 mod switch;
 mod timeline;

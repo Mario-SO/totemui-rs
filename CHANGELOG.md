@@ -6,7 +6,7 @@ All notable changes to totemui are recorded here. Versions follow [Semantic Vers
 
 ### Added
 
-- Signals: `Button`, `Switch`, `Fader`, `Selector`, `OptionRow`, `Encoder` and `TriggerPad`.
+- Signals: `Button`, `Switch`, `Fader`, `Selector`, `OptionRow`, `Encoder`, `TriggerPad` and `Scrubber`.
 - Readouts: `Label`, `Binding`, `Value`, `Time`, `StateLamp`, `Scale`, `Meter`, `Sparkline`, `Delta`, `Marker`, `Live`, `Playhead`, `TimeAxis` and `EventLanes`.
 - Helpers: `Clock`, `ParallaxContext`, `Layer`, `Bindings`, `Theme` and `ThemeScope`.
 - The gallery, a catalog of every component as a native app.

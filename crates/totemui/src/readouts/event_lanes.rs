@@ -8,7 +8,7 @@ use gpui::{
 use crate::internal::frame::{Announcement, Readout, Regions, Shell};
 use crate::internal::number;
 use crate::internal::part::Supplied;
-use crate::internal::pixels::{Turn, drawing};
+use crate::internal::pixels::drawing;
 use crate::internal::range::{expect, pixels};
 use crate::internal::text::Text;
 use crate::internal::timeline::time_pixel;
@@ -302,13 +302,9 @@ impl RenderOnce for EventLanes {
             let row = drawing(width, ROW, move |pen, _| {
                 pen.rect(0.0, 10.0, width, 1.0, theme.line);
                 for (event, x) in events {
-                    let art = event.shape.art();
-                    let (wide, tall) = (art.width() as f32, art.height() as f32);
                     let color = theme.tone(event.tone.unwrap_or(event.shape.default_tone()));
                     let drop = f32::from(event.shape == MarkerShape::Tick);
-                    let left = x - (wide / 2.0).floor();
-                    let top = ((ROW - tall) / 2.0).ceil() + drop;
-                    pen.art(left, top, art, Turn::None, color);
+                    event.shape.draw(pen, x, drop, ROW, color);
                 }
             });
             let row = div().child(row);
