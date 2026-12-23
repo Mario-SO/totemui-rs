@@ -30,6 +30,7 @@ mod scrubber;
 mod selector;
 mod step_grid;
 mod switch;
+mod table;
 mod tags;
 mod text_input;
 mod timeline;

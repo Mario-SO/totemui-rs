@@ -123,7 +123,7 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `ChatOutput` | `chat` | `src/lib/readouts/ChatOutput.tsx` | [`chat_output.rs`](../crates/totemui/src/readouts/chat_output.rs) |
 | ⬜ | `Spectrum` | `spec` | `src/lib/readouts/Spectrum.tsx` | [`spectrum.rs`](../crates/totemui/src/readouts/spectrum.rs) |
 | ✅ | `Log` | `log` | `src/lib/readouts/Log.tsx` | [`log.rs`](../crates/totemui/src/readouts/log.rs) |
-| ⬜ | `Table` | `table` | `src/lib/readouts/Table.tsx` | [`table.rs`](../crates/totemui/src/readouts/table.rs) |
+| ✅ | `Table` | `table` | `src/lib/readouts/Table.tsx` | [`table.rs`](../crates/totemui/src/readouts/table.rs) |
 | ⬜ | `Chart` | `chart` | `src/lib/readouts/Chart.tsx` | [`chart.rs`](../crates/totemui/src/readouts/chart.rs) |
 | ⬜ | `Waveform` | `wave` | `src/lib/readouts/Waveform.tsx` | [`waveform.rs`](../crates/totemui/src/readouts/waveform.rs) |
 | ⬜ | `Heatmap` | `heat` | `src/lib/readouts/Heatmap.tsx` | [`heatmap.rs`](../crates/totemui/src/readouts/heatmap.rs) |
