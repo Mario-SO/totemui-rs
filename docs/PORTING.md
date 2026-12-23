@@ -44,6 +44,11 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | A native text field | Drawn and edited by the library, with the platform's own keys, clipboard and input methods. There is no context menu, spell checker or autofill. Assistive technology reads the text, but GPUI 0.3 cannot tell it where the caret is or let it set the text |
 | `placeholder`, `maxLength`, `autoFocus`, `onFocus`, `onBlur`, `onSelectionChange` on a `TextInput` | `.placeholder(…)`, `.max_length(…)`, `.auto_focus(true)`, `.on_focus_change(…)`, `.on_selection_change(…)`. A selection is a range of bytes |
 | A shortcut without ⌘ or Ctrl while typing | The same: `Bindings` leaves such keys to the field |
+| The list a `<select>` opens | Drawn by the library, below the field or above it when there is no room. Arrows, Home, End, typing, Escape and dragging to an option work as in a native one |
+| `aria-live` on a `Stepper` | GPUI 0.3 has no such state. The value is there to read, but is not announced when it changes |
+| `onSelectedChange`, `onExpandedChange` on a `Tree` | `.on_selected_change(…)`, `.on_expanded_change(…)` |
+| `--tt-tree-width`, `--tt-command-width` | `.width(…)` |
+| `--tt-dropdown-arrow` | A `ThemeScope` around the `Dropdown` that changes `blue` |
 | The two hidden range inputs of an `XYPad` | Two sliders with nothing to see, one for each axis, over the whole pad |
 | A mark centered on a contact of a `Scope`, or a slot on its place around a `WheelSelector` | The same, rounded to a whole pixel where CSS leaves half of one |
 | The clock a `Scope` turns by | `.clock(&clock)`. Without it the scope runs one of its own at 15 frames a second |
@@ -72,16 +77,16 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ✅ | `TextInput` | `input` | `src/lib/signals/TextInput.tsx` | [`text_input.rs`](../crates/totemui/src/signals/text_input.rs) |
 | ✅ | `Selector` | `sel` | `src/lib/signals/Selector.tsx` | [`selector.rs`](../crates/totemui/src/signals/selector.rs) |
 | ✅ | `TriggerPad` | `trig` | `src/lib/signals/TriggerPad.tsx` | [`trigger_pad.rs`](../crates/totemui/src/signals/trigger_pad.rs) |
-| ⬜ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
+| ✅ | `Stepper` | `step` | `src/lib/signals/Stepper.tsx` | [`stepper.rs`](../crates/totemui/src/signals/stepper.rs) |
 | ✅ | `OptionRow` | `opt` | `src/lib/signals/OptionRow.tsx` | [`option_row.rs`](../crates/totemui/src/signals/option_row.rs) |
 | ✅ | `Scrubber` | `scrub` | `src/lib/signals/Scrubber.tsx` | [`scrubber.rs`](../crates/totemui/src/signals/scrubber.rs) |
 | ✅ | `RangeSelector` | `range` | `src/lib/signals/RangeSelector.tsx` | [`range_selector.rs`](../crates/totemui/src/signals/range_selector.rs) |
-| ⬜ | `Transport` | `trans` | `src/lib/signals/Transport.tsx` | [`transport.rs`](../crates/totemui/src/signals/transport.rs) |
+| ✅ | `Transport` | `trans` | `src/lib/signals/Transport.tsx` | [`transport.rs`](../crates/totemui/src/signals/transport.rs) |
 | ✅ | `StepGrid` | `steps` | `src/lib/signals/StepGrid.tsx` | [`step_grid.rs`](../crates/totemui/src/signals/step_grid.rs) |
 | ✅ | `WheelSelector` | `wsel` | `src/lib/signals/WheelSelector.tsx` | [`wheel_selector.rs`](../crates/totemui/src/signals/wheel_selector.rs) |
-| ⬜ | `Dropdown` | `drop` | `src/lib/signals/Dropdown.tsx` | [`dropdown.rs`](../crates/totemui/src/signals/dropdown.rs) |
-| ⬜ | `Tabs` | `tabs` | `src/lib/signals/Tabs.tsx` | [`tabs.rs`](../crates/totemui/src/signals/tabs.rs) |
-| ⬜ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
+| ✅ | `Dropdown` | `drop` | `src/lib/signals/Dropdown.tsx` | [`dropdown.rs`](../crates/totemui/src/signals/dropdown.rs) |
+| ✅ | `Tabs` | `tabs` | `src/lib/signals/Tabs.tsx` | [`tabs.rs`](../crates/totemui/src/signals/tabs.rs) |
+| ✅ | `Tree` | `tree` | `src/lib/signals/Tree.tsx` | [`tree.rs`](../crates/totemui/src/signals/tree.rs) |
 | ✅ | `Envelope` | `env` | `src/lib/signals/Envelope.tsx` | [`envelope.rs`](../crates/totemui/src/signals/envelope.rs) |
 | ✅ | `CommandMenu` | `cmd` | `src/lib/signals/CommandMenu.tsx` | [`command_menu.rs`](../crates/totemui/src/signals/command_menu.rs) |
 | ✅ | `Piano` | `piano` | `src/lib/signals/Piano.tsx` | [`piano.rs`](../crates/totemui/src/signals/piano.rs) |
@@ -149,5 +154,3 @@ An unfinished component is a file with nothing but a comment. It exports nothing
 | ⬜ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
 | ⬜ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
 | ⬜ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
-
-The gallery's frame rate is a button that steps through the rates until `Dropdown` is ported.

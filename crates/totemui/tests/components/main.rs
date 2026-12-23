@@ -16,6 +16,7 @@ mod chat_output;
 mod command_menu;
 mod counter;
 mod dialog;
+mod dropdown;
 mod encoder;
 mod envelope;
 mod fader;
