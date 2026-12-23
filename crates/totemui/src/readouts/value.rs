@@ -35,7 +35,7 @@ pub enum Quantity {
 }
 
 impl Quantity {
-    fn text(&self) -> SharedString {
+    pub(crate) fn text(&self) -> SharedString {
         match self {
             Self::Number(value) => number::text(*value).into(),
             Self::Text(text) => text.clone(),

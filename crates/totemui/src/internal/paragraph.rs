@@ -15,6 +15,7 @@ use crate::internal::text::{TRACKING, paint_line, shape_in, tracked_width};
 /// a line breaks anywhere. In a flex row, let its parent shrink with `min_w_0`.
 pub(crate) struct Paragraph {
     text: SharedString,
+    tracking: f32,
     color: Option<Hsla>,
 }
 
@@ -22,8 +23,14 @@ impl Paragraph {
     pub(crate) fn new(text: impl Into<SharedString>) -> Self {
         Self {
             text: text.into(),
+            tracking: TRACKING,
             color: None,
         }
+    }
+
+    pub(crate) fn tracking(mut self, tracking: f32) -> Self {
+        self.tracking = tracking;
+        self
     }
 
     pub(crate) fn color(mut self, color: Hsla) -> Self {
@@ -35,7 +42,7 @@ impl Paragraph {
 /// Split `text`, which has no newlines, into lines at most `width` wide. `end` is how far along
 /// an unbroken line a character that starts at a byte ends. Spaces at the end of a line may stick
 /// out.
-fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Range<usize>> {
+pub(crate) fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Range<usize>> {
     let mut lines = Vec::new();
     let (mut start, mut start_x) = (0, 0.0);
     // The place after the last space, which is where the next word starts.
@@ -64,13 +71,14 @@ fn wrap(text: &str, width: f32, end: impl Fn(usize) -> f32) -> Vec<Range<usize>>
 fn shape_lines(
     text: &str,
     width: Option<Pixels>,
+    tracking: f32,
     style: &TextStyle,
     window: &Window,
 ) -> Vec<ShapedLine> {
     let mut lines = Vec::new();
     for text in text.split('\n') {
         let line = shape_in(text.to_string().into(), style, window);
-        let Some(width) = width.filter(|width| tracked_width(&line, TRACKING) > *width) else {
+        let Some(width) = width.filter(|width| tracked_width(&line, tracking) > *width) else {
             lines.push(line);
             continue;
         };
@@ -79,7 +87,7 @@ fn shape_lines(
             .enumerate()
             .map(|(index, (at, letter))| {
                 let x = line.x_for_index(at + letter.len_utf8());
-                (at, f32::from(x) + TRACKING * (index + 1) as f32)
+                (at, f32::from(x) + tracking * (index + 1) as f32)
             })
             .collect();
         let end = |at| {
@@ -113,7 +121,7 @@ impl Element for Paragraph {
         window: &mut Window,
         _: &mut App,
     ) -> (LayoutId, ()) {
-        let text = self.text.clone();
+        let (text, tracking) = (self.text.clone(), self.tracking);
         let (style, line_height) = (window.text_style(), window.line_height());
         let layout =
             window.request_measured_layout(Style::default(), move |known, available, window, _| {
@@ -122,8 +130,8 @@ impl Element for Paragraph {
                     AvailableSpace::MinContent => Some(px(0.0)),
                     AvailableSpace::MaxContent => None,
                 });
-                let lines = shape_lines(&text, width, &style, window);
-                let widest = lines.iter().map(|line| tracked_width(line, TRACKING));
+                let lines = shape_lines(&text, width, tracking, &style, window);
+                let widest = lines.iter().map(|line| tracked_width(line, tracking));
                 size(
                     widest.fold(px(0.0), Pixels::max).ceil(),
                     line_height * lines.len() as f32,
@@ -143,7 +151,13 @@ impl Element for Paragraph {
     ) -> Vec<ShapedLine> {
         // Layout may round the box down by less than a pixel.
         let width = bounds.size.width + px(0.99);
-        shape_lines(&self.text, Some(width), &window.text_style(), window)
+        shape_lines(
+            &self.text,
+            Some(width),
+            self.tracking,
+            &window.text_style(),
+            window,
+        )
     }
 
     fn paint(
@@ -160,7 +174,7 @@ impl Element for Paragraph {
         let line_height = window.line_height();
         for (index, line) in lines.iter().enumerate() {
             let origin = bounds.origin + point(px(0.0), line_height * index as f32);
-            paint_line(line, origin, line_height, TRACKING, color, window);
+            paint_line(line, origin, line_height, self.tracking, color, window);
         }
     }
 }

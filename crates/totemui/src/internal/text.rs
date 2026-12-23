@@ -5,7 +5,7 @@
 
 use gpui::{
     App, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels,
-    ShapedLine, SharedString, Style, TextStyle, Window, point, px, relative, size,
+    ShapedLine, SharedString, Style, TextStyle, Window, fill, point, px, relative, size,
 };
 
 use crate::internal::frame::FONT_SIZE;
@@ -13,6 +13,9 @@ use crate::theme::Theme;
 
 /// The space after each glyph, unless a component asks for something else.
 pub(crate) const TRACKING: f32 = 1.0;
+
+/// The space after each glyph on a tag.
+pub(crate) const TIGHT: f32 = 0.875;
 
 /// A line of text that never wraps.
 ///
@@ -22,7 +25,16 @@ pub(crate) struct Text {
     tracking: f32,
     shift: (f32, f32),
     color: Option<Hsla>,
+    marks: Option<Marks>,
     truncate: bool,
+}
+
+/// Some letters of a line that look different from the rest.
+struct Marks {
+    /// The first byte of each letter.
+    at: Vec<usize>,
+    color: Hsla,
+    underlined: bool,
 }
 
 impl Text {
@@ -38,6 +50,7 @@ impl Text {
             tracking: TRACKING,
             shift: (0.0, 0.0),
             color: None,
+            marks: None,
             truncate: false,
         }
     }
@@ -61,6 +74,23 @@ impl Text {
     pub(crate) fn color(mut self, color: Hsla) -> Self {
         self.color = Some(color);
         self
+    }
+
+    /// Give the letters that start at these bytes a color, and perhaps a line under them.
+    pub(crate) fn marked(mut self, at: Vec<usize>, color: Hsla, underlined: bool) -> Self {
+        self.marks = Some(Marks {
+            at,
+            color,
+            underlined,
+        });
+        self
+    }
+
+    /// The width of a box around the line with `padding` to its sides, in whole pixels. Without it,
+    /// tracking that is not whole would blur the far edge of the box.
+    pub(crate) fn boxed(&self, padding: f32, theme: &Theme, window: &Window) -> Pixels {
+        let line = shape_plain(self.text.clone(), theme, window);
+        (tracked_width(&line, self.tracking) + px(padding)).round()
     }
 
     /// Let the line shrink, ending it with an ellipsis when it does not fit.
@@ -124,6 +154,18 @@ pub(crate) fn paint_line(
     color: Hsla,
     window: &mut Window,
 ) {
+    paint_letters(line, origin, line_height, tracking, |_| color, window);
+}
+
+/// [`paint_line`] with a color for the letter at each byte.
+fn paint_letters(
+    line: &ShapedLine,
+    origin: gpui::Point<Pixels>,
+    line_height: Pixels,
+    tracking: f32,
+    color: impl Fn(usize) -> Hsla,
+    window: &mut Window,
+) {
     let y = window.pixel_snap(origin.y + baseline(line, line_height));
     let mut index = 0;
     for run in &line.runs {
@@ -136,11 +178,39 @@ pub(crate) fn paint_line(
                     .paint_emoji(at, run.font_id, glyph.id, line.font_size)
                     .ok();
             } else {
+                let color = color(glyph.index);
                 window
                     .paint_glyph(at, run.font_id, glyph.id, line.font_size, color)
                     .ok();
             }
             index += 1;
+        }
+    }
+}
+
+/// Draw a line on the row below the baseline, under the marked letters.
+fn underline(
+    line: &ShapedLine,
+    marks: &Marks,
+    origin: gpui::Point<Pixels>,
+    line_height: Pixels,
+    tracking: f32,
+    window: &mut Window,
+) {
+    let y = window.pixel_snap(origin.y + baseline(line, line_height));
+    let glyphs = line.runs.iter().flat_map(|run| run.glyphs.iter());
+    let place = |x: Pixels, index: usize| origin.x + x + px(tracking) * index as f32;
+    let starts: Vec<(usize, Pixels)> = glyphs
+        .enumerate()
+        .map(|(index, glyph)| (glyph.index, place(glyph.position.x, index)))
+        .collect();
+    let end = place(line.width, starts.len());
+    for (index, (at, left)) in starts.iter().enumerate() {
+        if marks.at.contains(at) {
+            let right = starts.get(index + 1).map_or(end, |(_, next)| *next);
+            let (left, right) = (window.pixel_snap(*left), window.pixel_snap(right));
+            let bounds = Bounds::new(point(left, y), size(right - left, px(1.0)));
+            window.paint_quad(fill(bounds, marks.color));
         }
     }
 }
@@ -208,6 +278,10 @@ impl Element for Text {
         // Layout may round the box down by less than a pixel.
         if self.truncate && tracked_width(line, self.tracking) > bounds.size.width + px(1.0) {
             *line = truncated(&self.text, self.tracking, bounds.size.width, window);
+            // The ellipsis stands where a marked letter may have been.
+            if let Some(marks) = &mut self.marks {
+                marks.at.retain(|at| at + '…'.len_utf8() < line.len());
+            }
         }
     }
 
@@ -223,13 +297,20 @@ impl Element for Text {
     ) {
         let color = self.color.unwrap_or_else(|| window.text_style().color);
         let origin = bounds.origin + point(px(self.shift.0), px(self.shift.1));
-        paint_line(
-            line,
-            origin,
-            window.line_height(),
-            self.tracking,
-            color,
-            window,
-        );
+        let (line_height, tracking) = (window.line_height(), self.tracking);
+        let Some(marks) = &self.marks else {
+            return paint_line(line, origin, line_height, tracking, color, window);
+        };
+        let letter = |at: usize| {
+            if marks.at.contains(&at) {
+                marks.color
+            } else {
+                color
+            }
+        };
+        paint_letters(line, origin, line_height, tracking, letter, window);
+        if marks.underlined {
+            underline(line, marks, origin, line_height, tracking, window);
+        }
     }
 }

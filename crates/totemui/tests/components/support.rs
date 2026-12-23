@@ -93,6 +93,8 @@ pub trait Hands {
     fn wait(&mut self, ms: u64);
     /// What assistive technology is told about the node labelled `name`.
     fn aria(&mut self, name: &str) -> Json;
+    /// Whether assistive technology is told about a node labelled `name`.
+    fn has(&mut self, name: &str) -> bool;
     /// The label of the node that has focus.
     fn focused(&mut self) -> Option<String>;
 }
@@ -162,6 +164,12 @@ impl Hands for VisualTestContext {
             .find(|aria| aria["label"] == name)
             .unwrap_or_else(|| panic!("nothing is called {name} in {tree:#}"))
             .clone()
+    }
+
+    fn has(&mut self, name: &str) -> bool {
+        let tree = tree(self);
+        let mut nodes = tree["nodes"].as_object().unwrap().values();
+        nodes.any(|node| node["aria"]["label"] == name)
     }
 
     fn focused(&mut self) -> Option<String> {
