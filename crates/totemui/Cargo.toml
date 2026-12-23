@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license = "MIT AND OFL-1.1"
+repository.workspace = true
 readme = "../../README.md"
 keywords = ["gpui", "ui", "components", "pixel", "instrument"]
 categories = ["gui"]
