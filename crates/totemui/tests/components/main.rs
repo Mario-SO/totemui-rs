@@ -17,6 +17,7 @@ mod counter;
 mod encoder;
 mod envelope;
 mod fader;
+mod log;
 mod option_row;
 mod panel;
 mod parallax;
