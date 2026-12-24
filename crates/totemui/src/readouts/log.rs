@@ -156,7 +156,8 @@ pub struct Log {
 }
 
 impl Log {
-    /// Show `entries`, oldest first.
+    /// Show `entries`, oldest first. Every one is laid out in every frame, so keep the last few
+    /// hundred.
     pub fn new(
         id: impl Into<ElementId>,
         label: impl Into<SharedString>,

@@ -10,7 +10,7 @@ use crate::internal::control::{Control, DISABLED_OPACITY, is_plain};
 use crate::internal::frame::{Regions, Shell};
 use crate::internal::pixels::drawing;
 use crate::internal::pointer::{Drag, Phase, drag_sheet, hover_sheet};
-use crate::internal::range::{expect, pixels};
+use crate::internal::range::{expect, pixels, require};
 use crate::internal::state::{Handler, key, on_blur};
 use crate::internal::text::{Text, shape_plain};
 use crate::theme::Theme;
@@ -410,9 +410,10 @@ impl RenderOnce for Piano {
             disabled,
             ..
         } = self;
-        assert!(
+        require(
+            "Piano",
             from < to && to <= 127,
-            "Piano: Expected MIDI notes up to 127 with from < to"
+            "Expected MIDI notes up to 127 with from < to",
         );
         let keys = Keys {
             first: if is_black(from) { from - 1 } else { from },

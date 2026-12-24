@@ -1,36 +1,47 @@
-//! Scrolling over a control, as whole steps.
+//! Scrolling over a control, as whole steps of its value.
 
-use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, ElementId, ScrollDelta, ScrollEvent, Task, Window};
 
+use crate::internal::gesture::Editing;
 use crate::internal::state::key;
+use crate::types::{EditSource, RangeError};
 
 const PIXELS_PER_STEP: f32 = 30.0;
 const SETTLE: Duration = Duration::from_millis(250);
 
-#[derive(Default)]
-struct Wheel {
+struct Wheel<T: 'static, D: 'static> {
+    /// As of the last render, for the timer, which outlives the render that started it.
+    editing: Editing<T, D>,
     travel: f32,
     settle: Option<Task<()>>,
 }
 
-/// A scroll listener that calls `on_step` with whole steps, positive when scrolling up, and
-/// `on_end` once scrolling pauses. It keeps the page still.
-pub(crate) fn wheel<S, E>(
+/// A scroll listener that moves `editing` to what `next` returns for a number of steps, positive
+/// when scrolling up, and commits once scrolling pauses. It keeps the page still.
+///
+/// Call this in every render, also while the control does not listen, so that a turn that is under
+/// way still ends.
+pub(crate) fn wheel<T, D, N>(
     id: &ElementId,
+    editing: &Editing<T, D>,
     window: &mut Window,
     cx: &mut App,
-    on_step: S,
-    on_end: E,
-) -> impl Fn(&ScrollEvent, &mut Window, &mut App) + use<S, E>
+    next: N,
+) -> impl Fn(&ScrollEvent, &mut Window, &mut App) + use<T, D, N>
 where
-    S: Fn(f64, &mut Window, &mut App) + 'static,
-    E: Fn(&mut Window, &mut App) + 'static,
+    T: Clone + PartialEq + 'static,
+    D: Clone + 'static,
+    N: Fn(f64, &App) -> Result<T, RangeError> + 'static,
 {
-    let state = window.use_keyed_state(key(id, "wheel"), cx, |_, _| Wheel::default());
-    let on_end = Rc::new(on_end);
+    let state = window.use_keyed_state(key(id, "wheel"), cx, |_, _| Wheel {
+        editing: editing.clone(),
+        travel: 0.0,
+        settle: None,
+    });
+    state.update(cx, |wheel, _| wheel.editing = editing.clone());
+    let editing = editing.clone();
     move |event, window, cx| {
         // Ctrl turns the wheel into zoom.
         if event.modifiers.control {
@@ -43,12 +54,19 @@ where
         };
         let delta = scale * if delta.y == 0.0 { delta.x } else { delta.y };
         let settle = window.spawn(cx, {
-            let (state, on_end) = (state.downgrade(), on_end.clone());
+            let state = state.downgrade();
             async move |cx| {
                 cx.background_executor().timer(SETTLE).await;
                 cx.update(|window, cx| {
-                    state.update(cx, |wheel, _| wheel.travel = 0.0).ok();
-                    on_end(window, cx);
+                    let editing = state.update(cx, |wheel, _| {
+                        wheel.travel = 0.0;
+                        wheel.editing.clone()
+                    });
+                    if let Ok(editing) = editing
+                        && editing.source(cx) == Some(EditSource::Wheel)
+                    {
+                        editing.finish(window, cx);
+                    }
                 })
                 .ok();
             }
@@ -60,8 +78,13 @@ where
             wheel.travel -= count * PIXELS_PER_STEP;
             count
         });
-        if count != 0.0 {
-            on_step(f64::from(count), window, cx);
+        // Whatever else moves the value goes first.
+        let free = matches!(editing.source(cx), None | Some(EditSource::Wheel));
+        if count != 0.0 && free {
+            editing.ensure(EditSource::Wheel, window, cx);
+            if let Ok(next) = next(f64::from(count), cx) {
+                editing.set(next, window, cx);
+            }
         }
     }
 }

@@ -12,7 +12,7 @@ use crate::internal::number::{self, Format};
 use crate::internal::part::Part;
 use crate::internal::pixels::{Cells, drawing};
 use crate::internal::pointer::{Drag, Phase, drag_sheet, hover_sheet};
-use crate::internal::range::{expect, pixels};
+use crate::internal::range::{expect, pixels, require};
 use crate::internal::state::Handler;
 use crate::internal::trace::{Plot, project, round};
 use crate::readouts::{Label, Scale, Treatment, Value};
@@ -349,9 +349,10 @@ impl RenderOnce for Chart {
         let finite = [min, max, span.start, span.end]
             .into_iter()
             .all(f64::is_finite);
-        assert!(
+        require(
+            "Chart",
             finite && min < max && span.start < span.end,
-            "Chart: Expected finite values with min < max and an increasing span"
+            "Expected finite values with min < max and an increasing span",
         );
         let plan = Plan {
             count,

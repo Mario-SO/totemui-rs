@@ -40,7 +40,8 @@ impl<T, D> Clone for Editing<T, D> {
 }
 
 impl<T: Clone + PartialEq + 'static, D: Clone + 'static> Editing<T, D> {
-    /// Bind the component `id` to `value`. Call this once, while rendering.
+    /// Bind the component `id` to `value`. Call this once, while rendering. A control that became
+    /// disabled puts the value back, without waiting for the gesture to end.
     pub(crate) fn new(
         id: &ElementId,
         value: T,
@@ -50,12 +51,17 @@ impl<T: Clone + PartialEq + 'static, D: Clone + 'static> Editing<T, D> {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        Self {
+        let editing = Self {
             value: Bindable::new(id, value, on_change, window, cx),
             session: window.use_keyed_state(key(id, "gesture"), cx, |_, _| None),
             on_commit,
             disabled,
+        };
+        if disabled && editing.session.read(cx).is_some() {
+            let editing = editing.clone();
+            window.defer(cx, move |window, cx| editing.cancel(window, cx));
         }
+        editing
     }
 
     pub(crate) fn get(&self, cx: &App) -> T {
@@ -125,6 +131,26 @@ impl<T: Clone + PartialEq + 'static, D: Clone + 'static> Editing<T, D> {
         }
     }
 
+    /// Move the value by a key, until the key comes up. A pointer that holds the value goes first,
+    /// and so does a cancelled gesture that has not ended.
+    pub(crate) fn press(&self, next: T, window: &mut Window, cx: &mut App) {
+        let busy = self
+            .session
+            .read(cx)
+            .as_ref()
+            .is_some_and(|session| session.cancelled || session.source == EditSource::Pointer);
+        if !busy {
+            self.ensure(EditSource::Keyboard, window, cx);
+            self.set(next, window, cx);
+        }
+    }
+
+    /// Forget the gesture and leave the value alone, because the one it started from no longer
+    /// fits. Call this while rendering.
+    pub(crate) fn forget(&self, cx: &mut App) {
+        self.session.update(cx, |session, _| *session = None);
+    }
+
     /// End the gesture, committing where it got to.
     pub(crate) fn finish(&self, window: &mut Window, cx: &mut App) {
         let Some(session) = self.session.read(cx).clone() else {
@@ -148,15 +174,6 @@ impl<T: Clone + PartialEq + 'static, D: Clone + 'static> Editing<T, D> {
     pub(crate) fn cancel(&self, window: &mut Window, cx: &mut App) {
         self.abandon(window, cx);
         self.finish(window, cx);
-    }
-
-    /// Put the value back once the control is disabled, without waiting for the gesture to end.
-    /// Call this while rendering.
-    pub(crate) fn cancel_if_disabled(&self, window: &Window, cx: &mut App) {
-        if self.disabled && self.session.read(cx).is_some() {
-            let editing = self.clone();
-            window.defer(cx, move |window, cx| editing.cancel(window, cx));
-        }
     }
 
     /// Put the value back, but hold on to the gesture until it ends on its own. This is what

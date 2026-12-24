@@ -3,6 +3,7 @@
 //! `docs/ARCHITECTURE.md` says when to reach for each module.
 
 pub(crate) mod art;
+pub(crate) mod choice;
 pub(crate) mod control;
 pub(crate) mod editor;
 pub(crate) mod frame;

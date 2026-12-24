@@ -4,7 +4,7 @@ use gpui::{App, IntoElement, RenderOnce, Role, Window};
 
 use crate::internal::frame::{Announcement, Readout, Regions, Shell};
 use crate::internal::pixels::drawing;
-use crate::internal::range::{expect, pixels};
+use crate::internal::range::{expect, pixels, require};
 use crate::internal::state::key;
 use crate::internal::timeline::duration_text;
 use crate::theme::Theme;
@@ -184,9 +184,10 @@ impl RenderOnce for Waveform {
             selection,
             ..
         } = self;
-        assert!(
+        require(
+            "Waveform",
             duration > 0.0 && duration.is_finite(),
-            "Waveform: Expected a positive duration"
+            "Expected a positive duration",
         );
         let width = expect("Waveform", pixels(self.width, 16.0));
         let height = expect("Waveform", pixels(self.height, 9.0));

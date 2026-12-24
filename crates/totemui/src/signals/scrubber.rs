@@ -321,18 +321,11 @@ impl RenderOnce for Scrubber {
                     return;
                 }
                 let key = event.keystroke.key.as_str();
-                let session = editing.session(cx);
-                if key == "escape" && session.is_some() {
+                if key == "escape" && editing.source(cx).is_some() {
                     editing.abandon(window, cx);
                 } else if let Some(next) = travel(key, live(cx)) {
-                    let busy = session.is_some_and(|session| {
-                        session.cancelled || session.source == EditSource::Pointer
-                    });
-                    if let Ok(next) = next
-                        && !busy
-                    {
-                        editing.ensure(EditSource::Keyboard, window, cx);
-                        editing.set(next, window, cx);
+                    if let Ok(next) = next {
+                        editing.press(next, window, cx);
                     }
                 } else {
                     return;

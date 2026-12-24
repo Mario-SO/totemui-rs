@@ -69,7 +69,9 @@ impl Source {
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let top = self.scroll.logical_scroll_top_index();
+        // Every line is as high, so the offset says which one is at the top.
+        let offset = self.scroll.0.borrow().base_handle.offset().y;
+        let top = (-offset / px(LINE)).floor() as usize;
         let last = self.lines.len() - 1;
         let line = match event.keystroke.key.as_str() {
             "up" => top.saturating_sub(3),
@@ -160,5 +162,35 @@ impl Render for Source {
                     .child(div().w(px(2000.0)).max_w_full().flex().child(copy)),
             )
             .child(self.code(cx))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, point, size};
+
+    use super::*;
+
+    #[gpui::test]
+    fn arrows_scroll_on_from_where_the_code_is(cx: &mut TestAppContext) {
+        cx.update(crate::prepare);
+        let files = vec![("source.rs", include_str!("source.rs"))];
+        let (source, cx) = cx.add_window_view(|_, cx| Source::new(files, cx));
+        cx.simulate_resize(size(px(600.0), px(400.0)));
+        cx.update(|window, cx| window.focus(&source.read(cx).focus.clone(), cx));
+        let top = |cx: &mut gpui::VisualTestContext| {
+            cx.run_until_parked();
+            let list = cx.update(|_, cx| source.read(cx).scroll.0.borrow().base_handle.clone());
+            (-list.offset().y / px(LINE), list)
+        };
+        cx.simulate_keystrokes("down down");
+        assert_eq!(top(cx).0, 6.0);
+        cx.simulate_keystrokes("pagedown up");
+        let (line, list) = top(cx);
+        assert_eq!(line, 27.0);
+        // The wheel may leave it anywhere.
+        list.set_offset(point(px(0.0), px(-10.5 * LINE)));
+        cx.simulate_keystrokes("down");
+        assert_eq!(top(cx).0, 13.0);
     }
 }

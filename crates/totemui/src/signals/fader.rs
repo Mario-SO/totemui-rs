@@ -12,7 +12,7 @@ use crate::internal::gesture::{Editing, Travel};
 use crate::internal::part::{Part, Supplied};
 use crate::internal::pixels::{Pen, drawing};
 use crate::internal::pointer::{Drag, Phase, drag_sheet};
-use crate::internal::range::{expect, from_fraction, nudge, pixels, setting, to_fraction};
+use crate::internal::range::{expect, from_fraction, nudge, pixels, press, setting, to_fraction};
 use crate::internal::state::{Handler, on_blur};
 use crate::internal::wheel::wheel;
 use crate::readouts::{Binding, Delta, Label, Meter, Scale, Sparkline, Treatment, Value};
@@ -278,21 +278,7 @@ impl Rail {
 
     /// Where a key takes the value, if it is one that moves a fader.
     fn press(self, key: &str, value: f64) -> Option<Result<f64, RangeError>> {
-        // A tenth of the travel, but at least one step.
-        let page = match self.curve {
-            Curve::Linear => ((self.max - self.min) / self.step / 10.0).max(1.0),
-            Curve::Log => 10.0,
-        };
-        let count = match key {
-            "left" | "down" => -1.0,
-            "right" | "up" => 1.0,
-            "pagedown" => -page,
-            "pageup" => page,
-            "home" => return Some(Ok(self.min)),
-            "end" => return Some(Ok(self.max)),
-            _ => return None,
-        };
-        Some(self.nudge(value, count))
+        press(key, value, self.min, self.max, self.step, self.curve)
     }
 }
 
@@ -471,19 +457,13 @@ impl RenderOnce for Fader {
                     return;
                 }
                 let key = event.keystroke.key.as_str();
-                let session = editing.session(cx);
-                if key == "escape" && session.is_some() {
+                if key == "escape" && editing.source(cx).is_some() {
                     editing.abandon(window, cx);
                 } else if matches!(key, "delete" | "backspace") {
                     restore(EditSource::Keyboard, window, cx);
                 } else if let Some(next) = travel.press(key, live(cx)) {
-                    let busy =
-                        session.is_some_and(|session| session.cancelled || session.drag.is_some());
-                    if let Ok(next) = next
-                        && !busy
-                    {
-                        editing.ensure(EditSource::Keyboard, window, cx);
-                        editing.set(next, window, cx);
+                    if let Ok(next) = next {
+                        editing.press(next, window, cx);
                     }
                 } else {
                     return;
@@ -500,30 +480,8 @@ impl RenderOnce for Fader {
             }
         };
         let (more, less) = (step_by(1.0), step_by(-1.0));
-        let on_scroll = (self.wheel && !disabled).then(|| {
-            let (turning, settling) = (editing.clone(), editing.clone());
-            wheel(
-                &id,
-                window,
-                cx,
-                move |count, window, cx| {
-                    if turning
-                        .source(cx)
-                        .is_some_and(|source| source != EditSource::Wheel)
-                    {
-                        return;
-                    }
-                    turning.ensure(EditSource::Wheel, window, cx);
-                    if let Ok(next) = travel.nudge(live(cx), count) {
-                        turning.set(next, window, cx);
-                    }
-                },
-                move |window, cx| {
-                    if settling.source(cx) == Some(EditSource::Wheel) {
-                        settling.finish(window, cx);
-                    }
-                },
-            )
+        let on_scroll = wheel(&id, &editing, window, cx, move |count, cx| {
+            travel.nudge(live(cx), count)
         });
 
         let focused = control.focus_visible(window) && !active;
@@ -580,7 +538,9 @@ impl RenderOnce for Fader {
                         less(window, cx);
                     })
             })
-            .when_some(on_scroll, |slider, on_scroll| slider.on_scroll(on_scroll));
+            .when(self.wheel && !disabled, |slider| {
+                slider.on_scroll(on_scroll)
+            });
 
         let om = self.om;
         let text = reading.label.clone();
@@ -685,26 +645,6 @@ mod tests {
         step: 1.0,
         curve: Curve::Linear,
     };
-
-    #[test]
-    fn keys_move_by_a_step_or_a_tenth() {
-        let press = |key| LINEAR.press(key, 50.0).map(Result::unwrap);
-        assert_eq!(press("right"), Some(51.0));
-        assert_eq!(press("down"), Some(49.0));
-        assert_eq!(press("pageup"), Some(60.0));
-        assert_eq!(press("home"), Some(0.0));
-        assert_eq!(press("end"), Some(100.0));
-        assert_eq!(press("a"), None);
-    }
-
-    #[test]
-    fn a_page_is_never_less_than_a_step() {
-        let coarse = Rail {
-            step: 50.0,
-            ..LINEAR
-        };
-        assert_eq!(coarse.press("pageup", 0.0), Some(Ok(50.0)));
-    }
 
     #[test]
     fn places_on_a_travel_become_values() {

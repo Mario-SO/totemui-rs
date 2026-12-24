@@ -345,18 +345,13 @@ impl Handle {
             return;
         }
         let key = event.keystroke.key.as_str();
-        let session = self.editing.session(cx);
-        if key == "escape" && session.is_some() {
+        if key == "escape" && self.editing.source(cx).is_some() {
             self.editing.abandon(window, cx);
         } else if matches!(key, "delete" | "backspace") {
             self.restore(EditSource::Keyboard, window, cx);
         } else if let Some(next) = self.plane.press(axis, key, self.live(cx)) {
-            let busy = session.is_some_and(|session| session.cancelled || session.drag.is_some());
-            if let Ok(next) = next
-                && !busy
-            {
-                self.editing.ensure(EditSource::Keyboard, window, cx);
-                self.editing.set(next, window, cx);
+            if let Ok(next) = next {
+                self.editing.press(next, window, cx);
             }
         } else {
             return;

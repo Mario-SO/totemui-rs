@@ -91,6 +91,25 @@ fn disabled_it_stays_put(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn becoming_disabled_puts_it_back_at_once(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let disabled = Rc::new(Cell::new(false));
+    let prop = disabled.clone();
+    let cx = mount(cx, move |_, _| {
+        seek().disabled(prop.get()).on_commit(log.listener())
+    });
+    cx.press(along(10.0), 10.0);
+    assert_eq!(position(cx), 10.0);
+    disabled.set(true);
+    cx.update(|window, _| window.refresh());
+    assert_eq!(position(cx), 24.0);
+    cx.release(along(10.0), 10.0);
+    assert_eq!(position(cx), 24.0);
+    assert!(commits.take().is_empty());
+}
+
+#[gpui::test]
 #[should_panic(expected = "Scrubber")]
 fn names_itself_when_there_is_nothing_to_seek(cx: &mut TestAppContext) {
     mount(cx, |_, _| Scrubber::new("seek", "SEEK", 0, 0));

@@ -867,6 +867,7 @@ pub(crate) fn editor_line(
             editor: editor.clone(),
             placeholder,
             caret,
+            theme: Theme::of(cx),
         })
 }
 
@@ -875,6 +876,9 @@ struct EditorLine {
     editor: Entity<Editor>,
     placeholder: SharedString,
     caret: Hsla,
+    /// Read while rendering. In a deferred layer, such as a dialog, painting comes after the
+    /// `ThemeScope` around it has closed.
+    theme: Rc<Theme>,
 }
 
 /// Whole pixels, so that glyphs land on the grid however far the line has moved.
@@ -960,7 +964,7 @@ impl Element for EditorLine {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let theme = Theme::of(cx);
+        let theme = self.theme.clone();
         let editor = self.editor.read(cx);
         let (focus, disabled) = (editor.setup.focus.clone(), editor.setup.disabled);
         let focused = !disabled && focus.is_focused(window);

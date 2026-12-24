@@ -155,7 +155,7 @@ fn tabs_switch_the_template_and_its_source(cx: &mut TestAppContext) {
     assert_eq!(cx.aria("layout.rs")["selected"], true);
     cx.using("COPY", "enter");
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
-    assert_eq!(copied.as_deref(), Some(include_str!("layout.rs")));
+    assert_eq!(copied.as_deref(), Some(include_str!("../layout.rs")));
     assert!(cx.has("COPIED"));
     cx.wait(2100);
     assert!(cx.has("COPY"));

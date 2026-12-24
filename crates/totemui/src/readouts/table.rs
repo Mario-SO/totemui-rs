@@ -250,7 +250,7 @@ pub struct Table {
 }
 
 impl Table {
-    /// A table called `label`.
+    /// A table called `label`. Every row is laid out in every frame, so keep to a few hundred.
     pub fn new(
         id: impl Into<ElementId>,
         label: impl Into<SharedString>,

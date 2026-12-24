@@ -6,6 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 
+use crate::internal::choice::{Arrows, destination};
 use crate::internal::control::{Control, is_plain, ring};
 use crate::internal::frame::{Regions, Shell};
 use crate::internal::pointer::{Drag, Phase, drag_sheet, hover_sheet};
@@ -178,18 +179,6 @@ fn direction(dx: f64, dy: f64) -> Option<f64> {
     (dx.hypot(dy) >= HUB).then(|| (dx.atan2(-dy).to_degrees() + 360.0) % 360.0)
 }
 
-/// Where a key moves the choice, as an index among `count` items.
-fn destination(key: &str, index: Option<usize>, count: usize) -> Option<usize> {
-    let last = count.checked_sub(1)?;
-    Some(match key {
-        "right" | "up" => index.map_or(0, |index| (index + 1) % count),
-        "left" | "down" => index.map_or(last, |index| (index + last) % count),
-        "home" => 0,
-        "end" => last,
-        _ => return None,
-    })
-}
-
 /// Follows the pointer around the dial, and picks what it points at.
 #[derive(Clone)]
 struct Needle {
@@ -241,7 +230,8 @@ impl Needle {
         let current = self.value.get(cx);
         let index = self.items.iter().position(|item| item.id == current);
         if is_plain(event)
-            && let Some(next) = destination(&event.keystroke.key, index, self.items.len())
+            && let Some(next) =
+                destination(&event.keystroke.key, Arrows::Dial, index, self.items.len())
         {
             cx.stop_propagation();
             self.value.set(self.items[next].id.clone(), window, cx);
@@ -405,16 +395,5 @@ mod tests {
         assert_eq!(direction(50.0, 0.0), Some(90.0));
         assert_eq!(direction(-50.0, 0.0), Some(270.0));
         assert_eq!(direction(3.0, 3.0), None);
-    }
-
-    #[test]
-    fn keys_go_around() {
-        assert_eq!(destination("right", Some(7), 8), Some(0));
-        assert_eq!(destination("down", Some(0), 8), Some(7));
-        assert_eq!(destination("up", None, 8), Some(0));
-        assert_eq!(destination("left", None, 8), Some(7));
-        assert_eq!(destination("end", Some(1), 8), Some(7));
-        assert_eq!(destination("home", None, 0), None);
-        assert_eq!(destination("a", None, 8), None);
     }
 }

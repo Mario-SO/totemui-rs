@@ -9,7 +9,7 @@ cargo test --workspace
 RUSTDOCFLAGS="-D warnings" cargo doc --package totemui --no-deps
 ```
 
-CI runs the same four. Read [Architecture](docs/ARCHITECTURE.md) once before the first change.
+CI runs the same four, and checks that the library builds alone and the gallery without its default features. Read [Architecture](docs/ARCHITECTURE.md) once before the first change.
 
 ## Port a component
 

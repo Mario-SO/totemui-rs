@@ -6,6 +6,7 @@ use gpui::{
     prelude::FluentBuilder, px,
 };
 
+use crate::internal::choice::{Arrows, destination};
 use crate::internal::control::{Control, claim_activation, click_source, is_plain};
 use crate::internal::frame::{Regions, Shell};
 use crate::internal::part::{Part, PartKind, Supplied};
@@ -272,17 +273,6 @@ impl Choice {
     }
 }
 
-/// Where a key moves the choice, as an index among `count` options.
-fn destination(key: &str, index: usize, count: usize) -> Option<usize> {
-    Some(match key {
-        "home" => 0,
-        "end" => count - 1,
-        "left" | "up" => (index + count - 1) % count,
-        "right" | "down" => (index + 1) % count,
-        _ => return None,
-    })
-}
-
 impl Regions for Selector {
     type Reading = SelectorReading;
 
@@ -425,7 +415,8 @@ impl RenderOnce for Selector {
             let index = stops.iter().position(|(_, focus)| focus.is_focused(window));
             if let Some(index) = index
                 && is_plain(event)
-                && let Some(next) = destination(&event.keystroke.key, index, stops.len())
+                && let Some(next) =
+                    destination(&event.keystroke.key, Arrows::List, Some(index), stops.len())
             {
                 cx.stop_propagation();
                 let (id, focus) = &stops[next];
@@ -509,19 +500,5 @@ impl RenderOnce for Selector {
             .children(trend)
             .children(previous);
         self.shell.wrap(&reading, core, window, cx)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arrows_wrap_around() {
-        assert_eq!(destination("right", 2, 3), Some(0));
-        assert_eq!(destination("up", 0, 3), Some(2));
-        assert_eq!(destination("home", 2, 3), Some(0));
-        assert_eq!(destination("end", 0, 3), Some(2));
-        assert_eq!(destination("a", 0, 3), None);
     }
 }

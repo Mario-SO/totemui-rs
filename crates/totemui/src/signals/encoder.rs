@@ -12,7 +12,7 @@ use crate::internal::gesture::{Editing, Travel};
 use crate::internal::part::{Part, Supplied};
 use crate::internal::pixels::{Pen, drawing};
 use crate::internal::pointer::{Drag, Phase, drag_sheet};
-use crate::internal::range::{expect, nudge, setting, to_fraction};
+use crate::internal::range::{expect, nudge, require, setting, to_fraction};
 use crate::internal::state::{Handler, on_blur};
 use crate::internal::wheel::wheel;
 use crate::readouts::{Binding, Delta, Label, Treatment, Value};
@@ -339,9 +339,10 @@ impl RenderOnce for Encoder {
             disabled,
             ..
         } = self;
-        assert!(
+        require(
+            "Encoder",
             sensitivity.is_finite() && sensitivity > 0.0,
-            "Encoder: Expected a positive finite sensitivity"
+            "Expected a positive finite sensitivity",
         );
         let control = Control::new(&id, disabled, window, cx);
         let editing = Editing::<f64, Travel>::new(
@@ -442,19 +443,13 @@ impl RenderOnce for Encoder {
                     return;
                 }
                 let key = event.keystroke.key.as_str();
-                let session = editing.session(cx);
-                if key == "escape" && session.is_some() {
+                if key == "escape" && editing.source(cx).is_some() {
                     editing.abandon(window, cx);
                 } else if matches!(key, "delete" | "backspace") {
                     restore(EditSource::Keyboard, window, cx);
                 } else if let Some(next) = sweep.press(key, live(cx)) {
-                    let busy =
-                        session.is_some_and(|session| session.cancelled || session.drag.is_some());
-                    if let Ok(next) = next
-                        && !busy
-                    {
-                        editing.ensure(EditSource::Keyboard, window, cx);
-                        editing.set(next, window, cx);
+                    if let Ok(next) = next {
+                        editing.press(next, window, cx);
                     }
                 } else {
                     return;
@@ -471,30 +466,8 @@ impl RenderOnce for Encoder {
             }
         };
         let (more, less) = (step_by(1.0), step_by(-1.0));
-        let on_scroll = (self.wheel && !disabled).then(|| {
-            let (turning, settling) = (editing.clone(), editing.clone());
-            wheel(
-                &id,
-                window,
-                cx,
-                move |count, window, cx| {
-                    if turning
-                        .source(cx)
-                        .is_some_and(|source| source != EditSource::Wheel)
-                    {
-                        return;
-                    }
-                    turning.ensure(EditSource::Wheel, window, cx);
-                    if let Ok(next) = sweep.nudge(live(cx), count) {
-                        turning.set(next, window, cx);
-                    }
-                },
-                move |window, cx| {
-                    if settling.source(cx) == Some(EditSource::Wheel) {
-                        settling.finish(window, cx);
-                    }
-                },
-            )
+        let on_scroll = wheel(&id, &editing, window, cx, move |count, cx| {
+            sweep.nudge(live(cx), count)
         });
 
         let focused = control.focus_visible(window) && !active;
@@ -552,7 +525,9 @@ impl RenderOnce for Encoder {
                         less(window, cx);
                     })
             })
-            .when_some(on_scroll, |slider, on_scroll| slider.on_scroll(on_scroll));
+            .when(self.wheel && !disabled, |slider| {
+                slider.on_scroll(on_scroll)
+            });
 
         let om = self.om;
         let text = reading.label.clone();

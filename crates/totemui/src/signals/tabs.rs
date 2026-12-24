@@ -6,6 +6,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 
+use crate::internal::choice::{Arrows, destination};
 use crate::internal::control::{Control, claim_activation, is_plain, ring};
 use crate::internal::frame::{Regions, Shell};
 use crate::internal::state::{Bindable, Handler, key};
@@ -140,17 +141,6 @@ impl Regions for Tabs {
     }
 }
 
-/// Where a key goes from the tab at `index` among `count` that can be opened.
-fn destination(key: &str, index: usize, count: usize) -> Option<usize> {
-    Some(match key {
-        "right" => (index + 1) % count,
-        "left" => (index + count - 1) % count,
-        "home" => 0,
-        "end" => count - 1,
-        _ => return None,
-    })
-}
-
 fn render_tab(
     tab: &TabItem,
     selected: bool,
@@ -253,7 +243,12 @@ impl RenderOnce for Tabs {
                     .position(|(_, id, _)| stop.as_ref() == Some(id));
                 if is_plain(event)
                     && let Some(index) = index
-                    && let Some(next) = destination(&event.keystroke.key, index, stops.len())
+                    && let Some(next) = destination(
+                        &event.keystroke.key,
+                        Arrows::Across,
+                        Some(index),
+                        stops.len(),
+                    )
                 {
                     cx.stop_propagation();
                     let (place, id, focus) = &stops[next];
@@ -309,19 +304,5 @@ impl RenderOnce for Tabs {
             .child(list)
             .children(panel);
         self.shell.wrap(&reading, core, window, cx)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn arrows_wrap_around() {
-        assert_eq!(destination("right", 2, 3), Some(0));
-        assert_eq!(destination("left", 0, 3), Some(2));
-        assert_eq!(destination("home", 2, 3), Some(0));
-        assert_eq!(destination("end", 0, 3), Some(2));
-        assert_eq!(destination("down", 0, 3), None);
     }
 }

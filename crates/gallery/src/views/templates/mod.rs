@@ -70,7 +70,7 @@ impl Template {
         match self {
             Self::Monitor => vec![("monitor.rs", include_str!("monitor.rs")), LAYOUT],
             Self::Synth => vec![
-                ("synth.rs", include_str!("synth.rs")),
+                ("synth/mod.rs", include_str!("synth/mod.rs")),
                 ("synth/dsp.rs", include_str!("synth/dsp.rs")),
                 ("synth/audio.rs", include_str!("synth/audio.rs")),
                 LAYOUT,

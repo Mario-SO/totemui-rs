@@ -157,6 +157,7 @@ fn a_disabled_pad_ignores_input(cx: &mut TestAppContext) {
     cx.press(64.0, 64.0);
     disabled.set(true);
     cx.update(|window, _| window.refresh());
+    assert_eq!(value(cx), (12.0, 5.0));
     cx.release(64.0, 64.0);
     assert_eq!(value(cx), (12.0, 5.0));
     cx.click(16.0, 16.0);

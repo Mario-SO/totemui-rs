@@ -370,7 +370,6 @@ impl RenderOnce for RangeSelector {
             window,
             cx,
         );
-        editing.cancel_if_disabled(window, cx);
         let value = expect("RangeSelector", span.settle(editing.get(cx)));
         let length = expect("RangeSelector", pixels(self.length, 24.0));
         let active = editing.is_active(cx);

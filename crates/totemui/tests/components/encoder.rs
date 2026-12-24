@@ -128,6 +128,55 @@ fn becoming_disabled_puts_a_drag_back(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_resting_wheel_commits_to_the_handler_of_the_day(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let song = Rc::new(Cell::new(1));
+    let prop = song.clone();
+    let cx = mount(cx, move |_, _| {
+        let (song, log) = (prop.get(), log.clone());
+        cut()
+            .wheel(true)
+            .on_commit(move |edit, _, _| log.push((song, edit.value)))
+    });
+    cx.scroll(28.0, 28.0, 1.0);
+    song.set(2);
+    cx.update(|window, _| window.refresh());
+    cx.wait(300);
+    assert_eq!(commits.take(), [(2, 41.0)]);
+}
+
+#[gpui::test]
+fn becoming_disabled_puts_the_wheel_and_keys_back_at_once(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let disabled = Rc::new(Cell::new(false));
+    let prop = disabled.clone();
+    let cx = mount(cx, move |_, _| {
+        cut()
+            .wheel(true)
+            .disabled(prop.get())
+            .on_commit(log.listener())
+    });
+    let turns: [fn(&mut VisualTestContext); 2] = [
+        |cx| cx.scroll(28.0, 28.0, 1.0),
+        |cx| cx.simulate_keystrokes("tab right"),
+    ];
+    for turn in turns {
+        disabled.set(false);
+        cx.update(|window, _| window.refresh());
+        turn(cx);
+        assert_eq!(level(cx), 41.0);
+        disabled.set(true);
+        cx.update(|window, _| window.refresh());
+        assert_eq!(level(cx), 40.0);
+        cx.wait(300);
+        assert_eq!(level(cx), 40.0);
+        assert!(commits.take().is_empty());
+    }
+}
+
+#[gpui::test]
 #[should_panic(expected = "Encoder: Expected a positive finite sensitivity")]
 fn names_itself_when_its_sensitivity_is_zero(cx: &mut TestAppContext) {
     mount(cx, |_, _| cut().sensitivity(0));

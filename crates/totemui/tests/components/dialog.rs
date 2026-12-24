@@ -1,8 +1,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{Bounds, Pixels, TestAppContext, VisualTestContext, div, prelude::*, px};
-use totemui::{Button, Dialog, Label, TextInput, prelude::*};
+use gpui::{Bounds, Hsla, Pixels, TestAppContext, VisualTestContext, div, prelude::*, px};
+use totemui::{Button, Dialog, Label, TextInput, Theme, ThemeScope, prelude::*};
 
 use crate::support::{Hands, Log, mount};
 
@@ -42,6 +42,37 @@ fn ask(cx: &mut TestAppContext) -> (&mut VisualTestContext, Log<bool>) {
         }
     });
     (cx, log)
+}
+
+/// The colors that boxes are filled with.
+fn fills(cx: &mut VisualTestContext) -> Vec<Hsla> {
+    cx.run_until_parked();
+    let quads = cx.update(|window, _| window.painted_quads());
+    quads
+        .iter()
+        .filter_map(|quad| quad.background.as_solid())
+        .collect()
+}
+
+#[gpui::test]
+fn a_field_in_it_keeps_the_theme_around_it(cx: &mut TestAppContext) {
+    let theme = Theme {
+        blue: gpui::red(),
+        ..Theme::default()
+    };
+    let scoped = theme.clone();
+    let cx = mount(cx, move |_, _| {
+        let field = TextInput::new("why", "WHY", "BECAUSE").auto_focus(true);
+        ThemeScope::new(scoped.clone()).child(Dialog::new("ask", "ASK", true).child(field))
+    });
+    cx.keys(if cfg!(target_os = "macos") {
+        "cmd-a"
+    } else {
+        "ctrl-a"
+    });
+    let fills = fills(cx);
+    assert!(fills.contains(&theme.blue));
+    assert!(!fills.contains(&Theme::default().blue));
 }
 
 #[gpui::test]

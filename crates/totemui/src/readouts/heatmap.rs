@@ -8,7 +8,7 @@ use gpui::{
 
 use crate::internal::frame::{Announcement, FONT_SIZE, LINE_HEIGHT, Readout, Regions, Shell};
 use crate::internal::number::{self, Format};
-use crate::internal::range::{expect, pixels};
+use crate::internal::range::{expect, pixels, require};
 use crate::internal::text::Text;
 use crate::theme::Theme;
 use crate::types::Face;
@@ -209,12 +209,16 @@ fn mix(color: Hsla, other: Hsla, share: f32) -> Hsla {
     .into()
 }
 
-/// The value of a cell, next to the pointer.
-struct Tip(SharedString);
+/// The value of a cell, next to the pointer. It is drawn out of reach of the `ThemeScope` around
+/// the heatmap, so it brings the theme along.
+struct Tip {
+    text: SharedString,
+    theme: Rc<Theme>,
+}
 
 impl Render for Tip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(cx);
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let theme = &self.theme;
         div()
             .px(px(4.0))
             .py(px(2.0))
@@ -224,7 +228,7 @@ impl Render for Tip {
             .font_family(theme.font.clone())
             .text_size(px(FONT_SIZE))
             .line_height(px(LINE_HEIGHT))
-            .child(Text::new(self.0.clone()).color(theme.paper))
+            .child(Text::new(self.text.clone()).color(theme.paper))
     }
 }
 
@@ -249,9 +253,10 @@ impl RenderOnce for Heatmap {
             shell,
             ..
         } = self;
-        assert!(
+        require(
+            "Heatmap",
             min.is_finite() && max.is_finite() && min < max,
-            "Heatmap: Expected finite bounds with min < max"
+            "Expected finite bounds with min < max",
         );
         let side = expect("Heatmap", pixels(self.cell, 4.0));
         let reading = HeatmapReading {
@@ -328,11 +333,11 @@ impl RenderOnce for Heatmap {
             // Only an element with an id can have a tooltip.
             let cell = match shell.id() {
                 Some(_) => {
-                    let text = text.clone();
+                    let (text, theme) = (text.clone(), theme.clone());
                     let tip = div().id("tip").size_full();
                     cell.child(tip.tooltip(move |_, cx| {
-                        let text = text.clone();
-                        cx.new(|_| Tip(text)).into()
+                        let (text, theme) = (text.clone(), theme.clone());
+                        cx.new(|_| Tip { text, theme }).into()
                     }))
                 }
                 None => cell,

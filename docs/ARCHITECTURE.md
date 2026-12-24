@@ -34,15 +34,15 @@ A component inside another needs different defaults, such as a muted label. Thos
 
 `internal/state.rs` has `Bindable`, which implements the rule about who owns a value. `internal/gesture.rs` has `Editing`, which adds a gesture to it: whatever moves the value, it commits once at the end, and Escape or becoming disabled puts it back. A control that changes in one step uses `Bindable` alone, one that is dragged uses `Editing`.
 
-Listeners outlive the render that made them. They read the value through the bindable, and never from a captured copy.
+Listeners outlive the render that made them. They read the value through the bindable, and never from a captured copy. A timer or a subscription outlives several renders, so it also takes its handler from keyed state, where each render puts the current one.
 
 ## Mistakes
 
-Impossible input, such as an empty range, is a bug in the calling code. Internal functions return `Result<_, RangeError>`, and a component unwraps it with `range::expect("Fader", …)`, which panics and names the component. List every such condition under `# Panics`. Input that comes from people goes through types that return errors, such as `Chord`.
+Impossible input, such as an empty range, is a bug in the calling code. Internal functions return `Result<_, RangeError>`, and a component unwraps it with `range::expect("Fader", …)`, which panics and names the component. `range::require` does the same for a plain condition. List every such condition under `# Panics`. Input that comes from people goes through types that return errors, such as `Chord`.
 
 ## Drawing
 
-All artwork sits on whole logical pixels. `drawing(width, height, |pen, cx| …)` makes an element of a fixed size, and the `Pen` snaps its corner to the device grid once. Use `div`s for boxes and layout, and the pen for everything finer. Colors come from the `Theme`, never from literals.
+All artwork sits on whole logical pixels. `drawing(width, height, |pen, cx| …)` makes an element of a fixed size, and the `Pen` snaps its corner to the device grid once. Use `div`s for boxes and layout, and the pen for everything finer. Colors come from the `Theme`, never from literals. Read it while rendering and pass it on: a deferred layer is painted, and a tooltip rendered, after the `ThemeScope` around it has closed.
 
 A control picks its looks in one place, from `Control::{hovered, pressed, focus_visible}`. This replaces the CSS selectors of the original.
 
@@ -55,6 +55,7 @@ Departure Mono is 7 pixels wide per glyph at size 11, and the design puts 1 pixe
 | Module | Reach for it to |
 | --- | --- |
 | `art` | Draw a piece of pixel art shared by components |
+| `choice` | Move among several choices with the keyboard |
 | `control` | Give a control focus, hover, press and disabled states, a focus ring, and keys for activation |
 | `editor` | Let people edit a line of text: caret, selection, clipboard, undo and input methods |
 | `frame` | Lay out regions, and announce a readout |
@@ -73,11 +74,11 @@ Departure Mono is 7 pixels wide per glyph at size 11, and the design puts 1 pixe
 | `text` | Show one line of text, or shape one to draw with a pen |
 | `timeline` | Place times on an axis |
 | `trace` | Plot samples |
-| `wheel` | Turn scrolling into steps |
+| `wheel` | Edit a value by scrolling, in steps |
 
 ## Time
 
-Nothing animates by itself. A component that moves takes a `Clock`, which ticks its motion channel at a chosen rate and its readout channel four times a second. It stops when nothing listens or no window is visible. Subscribe from keyed state, and drop the subscription to stop.
+Nothing animates by itself. A component that moves takes a `Clock`, which ticks its motion channel at a chosen rate and its readout channel four times a second. It stops when nothing listens, and sleeps while every window is hidden. It wakes at once when one of them shows. GPUI does not announce new windows, so it also looks for one every second. The time asleep does not count. Subscribe from keyed state, and drop the subscription to stop.
 
 ## Tests
 

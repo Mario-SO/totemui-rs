@@ -115,6 +115,22 @@ fn the_wheel_commits_when_it_rests(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_wheel_that_is_switched_off_still_commits(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let wheel = Rc::new(Cell::new(true));
+    let prop = wheel.clone();
+    let cx = mount(cx, move |_, _| {
+        gain().wheel(prop.get()).on_commit(log.listener())
+    });
+    cx.scroll(50.0, 10.0, 1.0);
+    wheel.set(false);
+    cx.update(|window, _| window.refresh());
+    cx.wait(300);
+    assert_eq!(commits.take(), [edit(51.0, EditSource::Wheel)]);
+}
+
+#[gpui::test]
 fn without_wheel_it_lets_the_page_scroll(cx: &mut TestAppContext) {
     let cx = mount(cx, |_, _| gain());
     cx.scroll(50.0, 10.0, 1.0);
@@ -148,6 +164,55 @@ fn becoming_disabled_puts_a_drag_back(cx: &mut TestAppContext) {
     cx.click(along(20.0), 10.0);
     assert_eq!(level(cx), 50.0);
     assert!(commits.take().is_empty());
+}
+
+#[gpui::test]
+fn a_resting_wheel_commits_to_the_handler_of_the_day(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let song = Rc::new(Cell::new(1));
+    let prop = song.clone();
+    let cx = mount(cx, move |_, _| {
+        let (song, log) = (prop.get(), log.clone());
+        gain()
+            .wheel(true)
+            .on_commit(move |edit, _, _| log.push((song, edit.value)))
+    });
+    cx.scroll(50.0, 10.0, 1.0);
+    song.set(2);
+    cx.update(|window, _| window.refresh());
+    cx.wait(300);
+    assert_eq!(commits.take(), [(2, 51.0)]);
+}
+
+#[gpui::test]
+fn becoming_disabled_puts_the_wheel_and_keys_back_at_once(cx: &mut TestAppContext) {
+    let commits = Log::new();
+    let log = commits.clone();
+    let disabled = Rc::new(Cell::new(false));
+    let prop = disabled.clone();
+    let cx = mount(cx, move |_, _| {
+        gain()
+            .wheel(true)
+            .disabled(prop.get())
+            .on_commit(log.listener())
+    });
+    let turns: [fn(&mut VisualTestContext); 2] = [
+        |cx| cx.scroll(50.0, 10.0, 1.0),
+        |cx| cx.simulate_keystrokes("tab right"),
+    ];
+    for turn in turns {
+        disabled.set(false);
+        cx.update(|window, _| window.refresh());
+        turn(cx);
+        assert_eq!(level(cx), 51.0);
+        disabled.set(true);
+        cx.update(|window, _| window.refresh());
+        assert_eq!(level(cx), 50.0);
+        cx.wait(300);
+        assert_eq!(level(cx), 50.0);
+        assert!(commits.take().is_empty());
+    }
 }
 
 #[gpui::test]

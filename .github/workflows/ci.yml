@@ -18,6 +18,7 @@ env:
 jobs:
   format:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - run: cargo fmt --all --check
@@ -28,8 +29,10 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
       # From https://gpui.rs/docs/platforms/linux/, and ALSA for the synth in the gallery.
       - name: Install Linux libraries
         if: runner.os == 'Linux'
@@ -40,11 +43,16 @@ jobs:
             libasound2-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      # Building the workspace at once turns on features that a part of it may lack by itself.
+      - run: cargo check -p totemui --lib --locked
+      - run: cargo check -p gallery --no-default-features --locked
 
   docs:
     runs-on: macos-latest
+    timeout-minutes: 30
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
       - run: cargo doc --package totemui --no-deps --locked

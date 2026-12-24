@@ -13,7 +13,7 @@ use crate::internal::number;
 use crate::internal::pixels::drawing;
 use crate::internal::pointer::{Drag, Phase, drag_sheet};
 use crate::internal::position::{Pixel, trace};
-use crate::internal::range::{FINE, expect, pixels, press};
+use crate::internal::range::{FINE, expect, pixels, press, require};
 use crate::internal::state::{Handler, key};
 use crate::readouts::{Label, Treatment, Value};
 use crate::theme::Theme;
@@ -372,9 +372,10 @@ impl RenderOnce for Envelope {
             om,
             ..
         } = self;
-        assert!(
+        require(
+            "Envelope",
             span > 0.0 && span.is_finite(),
-            "Envelope: Expected a positive span"
+            "Expected a positive span",
         );
         let plan = Plan {
             span,
@@ -390,7 +391,6 @@ impl RenderOnce for Envelope {
             window,
             cx,
         );
-        editing.cancel_if_disabled(window, cx);
         let shape = editing.get(cx);
         let active = editing.is_active(cx);
         let reading = EnvelopeReading {

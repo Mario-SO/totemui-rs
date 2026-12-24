@@ -15,6 +15,15 @@ pub(crate) fn expect<T>(component: &str, result: Result<T, RangeError>) -> T {
     }
 }
 
+/// Insist on a condition that the caller of a component has to meet, as [`expect`] does.
+#[track_caller]
+pub(crate) fn require(component: &str, holds: bool, message: &'static str) {
+    expect(
+        component,
+        holds.then_some(()).ok_or(RangeError::new(message)),
+    );
+}
+
 /// Clamp a value to a range and round it to the nearest step.
 pub(crate) fn setting(value: f64, min: f64, max: f64, step: f64) -> Result<f64, RangeError> {
     let count = (max - min) / step;

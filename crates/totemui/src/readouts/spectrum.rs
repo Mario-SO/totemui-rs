@@ -6,7 +6,7 @@ use crate::internal::frame::{Announcement, Readout, Regions, Shell};
 use crate::internal::number;
 use crate::internal::part::Part;
 use crate::internal::pixels::drawing;
-use crate::internal::range::{expect, from_fraction, pixels, to_fraction};
+use crate::internal::range::{expect, from_fraction, pixels, require, to_fraction};
 use crate::readouts::Scale;
 use crate::theme::Theme;
 use crate::types::{Curve, Interval, RangeError, Tone};
@@ -293,9 +293,10 @@ impl RenderOnce for Spectrum {
         let finite = [min, max, span.start, span.end]
             .into_iter()
             .all(f64::is_finite);
-        assert!(
+        require(
+            "Spectrum",
             finite && min < max && span.start < span.end,
-            "Spectrum: Expected finite levels with min < max and an increasing span"
+            "Expected finite levels with min < max and an increasing span",
         );
         let width = expect("Spectrum", pixels(self.width, 16.0));
         let height = expect("Spectrum", pixels(self.height, 12.0));

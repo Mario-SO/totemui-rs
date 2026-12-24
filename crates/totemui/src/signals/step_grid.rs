@@ -11,7 +11,7 @@ use crate::internal::frame::{Regions, Shell};
 use crate::internal::gesture::Editing;
 use crate::internal::pixels::{Pen, drawing};
 use crate::internal::pointer::{Drag, Phase, drag_sheet};
-use crate::internal::range::{expect, pixels};
+use crate::internal::range::{expect, pixels, require};
 use crate::internal::state::{Handler, key};
 use crate::readouts::{Label, StateLamp, StateLampOm};
 use crate::theme::Theme;
@@ -264,6 +264,14 @@ impl Board {
         }
     }
 
+    /// The nearest cell to one that may be gone since the pattern shrank.
+    fn clamp(self, Place { row, column }: Place) -> Place {
+        Place {
+            row: row.min(self.rows.saturating_sub(1)),
+            column: column.min(self.columns.saturating_sub(1)),
+        }
+    }
+
     /// Where a key goes from `place`, if it is one that moves.
     fn press(self, key: &str, Place { row, column }: Place) -> Option<Place> {
         let (last_row, last_column) = (self.rows - 1, self.columns - 1);
@@ -366,9 +374,10 @@ impl RenderOnce for StepGrid {
         } = self;
         let columns = self.value.first().map_or(0, Vec::len);
         let even = self.value.iter().all(|row| row.len() == columns);
-        assert!(
+        require(
+            "StepGrid",
             self.value.len() == tracks.len() && even,
-            "StepGrid: Expected one row per track, all the same length"
+            "Expected one row per track, all the same length",
         );
         let side = expect("StepGrid", pixels(self.cell, 8.0));
         let editing = Editing::<StepPattern, Stroke>::new(
@@ -380,7 +389,13 @@ impl RenderOnce for StepGrid {
             window,
             cx,
         );
-        editing.cancel_if_disabled(window, cx);
+        // A stroke has no place in a pattern of another shape.
+        let shape = |pattern: &StepPattern| (pattern.len(), pattern.first().map(Vec::len));
+        if let Some(session) = editing.session(cx)
+            && shape(&session.start) != shape(&editing.get(cx))
+        {
+            editing.forget(cx);
+        }
         let active = editing.is_active(cx);
         let reading = StepGridReading {
             tracks,
@@ -398,11 +413,7 @@ impl RenderOnce for StepGrid {
 
         // Tab stops once: at the cell that had focus last.
         let home = window.use_keyed_state(key(&id, "home"), cx, |_, _| Place::default());
-        let last = *home.read(cx);
-        let stop = Place {
-            row: last.row.min(board.rows.saturating_sub(1)),
-            column: last.column.min(columns.saturating_sub(1)),
-        };
+        let stop = board.clamp(*home.read(cx));
         let mut handles: Vec<FocusHandle> = Vec::new();
         let mut cells: Vec<(Place, ElementId, Control)> = Vec::new();
         for (row, track) in tracks.iter().enumerate() {
@@ -467,7 +478,7 @@ impl RenderOnce for StepGrid {
                 let key = event.keystroke.key.as_str();
                 if key == "escape" && editing.source(cx).is_some() {
                     editing.cancel(window, cx);
-                } else if let Some(next) = board.press(key, *home.read(cx))
+                } else if let Some(next) = board.press(key, board.clamp(*home.read(cx)))
                     && is_plain(event)
                 {
                     visit(next, window, cx);

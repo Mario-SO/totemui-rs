@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, AppContext, Entity, Subscription, Task};
+use gpui::{App, AppContext, Entity, Subscription, Task, Window};
 
 use crate::types::RangeError;
 
@@ -72,6 +72,10 @@ pub enum Channel {
 
 const READOUT_HZ: u32 = 4;
 
+/// How often a sleeping clock looks for a window that opened. GPUI tells when a window it knows
+/// shows, but not when there is a new one.
+const LOOK: Duration = Duration::from_secs(1);
+
 /// The shortest wait between two looks at the time. It keeps rounding from spinning the loop.
 const LEAST_WAIT: Duration = Duration::from_millis(1);
 
@@ -138,12 +142,15 @@ pub struct ClockState {
     readout: Rate,
     last: Instant,
     runner: Option<Task<()>>,
+    /// Waits for a hidden window to show. Empty while the clock is awake.
+    asleep: Vec<Subscription>,
 }
 
 /// A timer to share between everything that moves on one instrument.
 ///
-/// It only runs while something is subscribed, and holds still while every window is hidden.
-/// Subscribe while a display is active, and drop the subscription when it is not.
+/// It only runs while something is subscribed, and sleeps while every window is hidden. The time
+/// asleep does not count, and an app without windows counts as visible. Subscribe while a display
+/// is active, and drop the subscription when it is not.
 ///
 /// ```no_run
 /// # use gpui::Context;
@@ -177,6 +184,7 @@ impl Clock {
             readout: Rate::new(READOUT_HZ),
             last,
             runner: None,
+            asleep: Vec::new(),
         }))
     }
 
@@ -214,29 +222,18 @@ impl Clock {
             live: live.clone(),
         };
         let now = cx.background_executor().now();
-        let weak = self.0.downgrade();
-        self.0.update(cx, |state, cx| {
+        self.0.update(cx, |state, _| {
             let running = state.motion.sweep() | state.readout.sweep();
             match channel {
                 Channel::Motion => state.motion.listeners.push(listener),
                 Channel::Readout => state.readout.listeners.push(listener),
             }
-            // A new listener can be due before the current wait ends, so start a fresh one.
             if !running {
                 state.last = now;
             }
-            state.runner = Some(cx.spawn(async move |_, cx| {
-                while let Some(wait) = weak.update(cx, |state, _| state.next_wait()).ok().flatten()
-                {
-                    cx.background_executor().timer(wait).await;
-                    cx.update(|cx| {
-                        if let Some(state) = weak.upgrade() {
-                            advance(&state, cx);
-                        }
-                    });
-                }
-            }));
         });
+        // A new listener can be due before the current wait ends, so start a fresh one.
+        run(&self.0, cx);
         Subscription::new(move || live.set(false))
     }
 }
@@ -245,12 +242,59 @@ impl ClockState {
     fn next_wait(&mut self) -> Option<Duration> {
         self.motion.sweep();
         self.readout.sweep();
-        self.motion
+        let least = self
+            .motion
             .until_next_step()
             .into_iter()
             .chain(self.readout.until_next_step())
-            .min()
+            .min();
+        least.map(|wait| if self.asleep.is_empty() { wait } else { LOOK })
     }
+}
+
+/// Start the clock's loop, in place of the one it has. It ends when nothing listens.
+fn run(clock: &Entity<ClockState>, cx: &mut App) {
+    let weak = clock.downgrade();
+    let runner = cx.spawn(async move |cx| {
+        while let Some(wait) = cx.update(|cx| {
+            let clock = weak.upgrade()?;
+            let asleep = watch(&clock, cx);
+            clock.update(cx, |state, _| {
+                state.asleep = asleep;
+                state.next_wait()
+            })
+        }) {
+            cx.background_executor().timer(wait).await;
+            cx.update(|cx| {
+                if let Some(clock) = weak.upgrade() {
+                    advance(&clock, cx);
+                }
+            });
+        }
+    });
+    clock.update(cx, |state, _| state.runner = Some(runner));
+}
+
+/// While every window is hidden, wake `clock` as soon as one shows. Otherwise there is nothing to
+/// wait for.
+fn watch(clock: &Entity<ClockState>, cx: &mut App) -> Vec<Subscription> {
+    if visible(cx) {
+        return Vec::new();
+    }
+    let mut watches = Vec::new();
+    for window in cx.windows() {
+        let weak = clock.downgrade();
+        let wake = move |_, _: &mut Window, cx: &mut App| {
+            if let Some(clock) = weak.upgrade() {
+                let now = cx.background_executor().now();
+                clock.update(cx, |state, _| state.last = now);
+                run(&clock, cx);
+            }
+        };
+        let watch = window.update(cx, |_, window, _| window.observe_window_visibility(wake));
+        watches.extend(watch.ok());
+    }
+    watches
 }
 
 /// Whether at least one window can show a frame. An app without windows counts as visible.
@@ -265,12 +309,13 @@ fn visible(cx: &mut App) -> bool {
 }
 
 fn advance(state: &Entity<ClockState>, cx: &mut App) {
-    let visible = visible(cx);
+    let hidden = !visible(cx);
     let now = cx.background_executor().now();
     let due = state.update(cx, |state, _| {
         let ms = now.duration_since(state.last).as_secs_f64() * 1000.0;
         state.last = now;
-        if !visible {
+        // A window may have opened since the last look, but the wait before it was asleep.
+        if hidden || !state.asleep.is_empty() {
             return Vec::new();
         }
         let mut due = Vec::new();
@@ -296,7 +341,7 @@ fn advance(state: &Entity<ClockState>, cx: &mut App) {
 mod tests {
     use std::cell::RefCell;
 
-    use gpui::TestAppContext;
+    use gpui::{AnyWindowHandle, EmptyView, TestAppContext, WindowVisibility};
 
     use super::*;
 
@@ -377,5 +422,75 @@ mod tests {
         cx.update(|cx| clock.set_fps(Fps::Fps60, cx));
         assert_eq!(changes.get(), 1);
         assert_eq!(cx.update(|cx| clock.fps(cx)), Fps::Fps60);
+    }
+
+    fn window(cx: &mut TestAppContext) -> AnyWindowHandle {
+        cx.add_window(|_, _| EmptyView).into()
+    }
+
+    /// When the clock last looked at the time.
+    fn last_look(clock: &Clock, cx: &mut TestAppContext) -> Instant {
+        cx.update(|cx| clock.0.read(cx).last)
+    }
+
+    #[gpui::test]
+    fn sleeps_while_every_window_is_hidden(cx: &mut TestAppContext) {
+        let (first, second) = (window(cx), window(cx));
+        let clock = cx.update(|cx| Clock::new(Fps::Fps8, cx));
+        let (ticks, _subscription) = record(&clock, Channel::Motion, cx);
+        // One window that shows is enough.
+        cx.simulate_window_visibility_change(first, WindowVisibility::Hidden);
+        run(125, cx);
+        assert_eq!(ticks.take(), [125.0]);
+
+        cx.simulate_window_visibility_change(second, WindowVisibility::Hidden);
+        run(125, cx);
+        let asleep = last_look(&clock, cx);
+        for _ in 0..7 {
+            run(125, cx);
+        }
+        assert_eq!(last_look(&clock, cx), asleep);
+        for _ in 0..80 {
+            run(125, cx);
+        }
+        assert!(ticks.borrow().is_empty());
+
+        // It wakes with the window, and the time asleep does not count.
+        run(60, cx);
+        cx.simulate_window_visibility_change(first, WindowVisibility::Visible);
+        run(124, cx);
+        assert!(ticks.borrow().is_empty());
+        run(1, cx);
+        assert_eq!(ticks.take(), [125.0]);
+        run(125, cx);
+        assert_eq!(ticks.take(), [125.0]);
+    }
+
+    #[gpui::test]
+    fn finds_a_window_that_opens_while_the_others_are_hidden(cx: &mut TestAppContext) {
+        let first = window(cx);
+        let clock = cx.update(|cx| Clock::new(Fps::Fps8, cx));
+        let (ticks, _subscription) = record(&clock, Channel::Motion, cx);
+        cx.simulate_window_visibility_change(first, WindowVisibility::Hidden);
+        run(1000, cx);
+        assert!(ticks.borrow().is_empty());
+        window(cx);
+        run(1000, cx);
+        run(125, cx);
+        assert_eq!(ticks.borrow().last(), Some(&125.0));
+    }
+
+    #[gpui::test]
+    fn runs_again_once_the_hidden_windows_close(cx: &mut TestAppContext) {
+        let only = window(cx);
+        let clock = cx.update(|cx| Clock::new(Fps::Fps8, cx));
+        let (ticks, _subscription) = record(&clock, Channel::Motion, cx);
+        cx.simulate_window_visibility_change(only, WindowVisibility::Hidden);
+        run(1000, cx);
+        only.update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+        run(1000, cx);
+        run(125, cx);
+        assert_eq!(ticks.borrow().last(), Some(&125.0));
     }
 }
