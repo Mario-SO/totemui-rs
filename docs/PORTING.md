@@ -168,10 +168,11 @@ An unfinished view is a file with nothing but a comment. The gallery shows NOT P
 
 | | View | Source | Port |
 | --- | --- | --- | --- |
+| ✅ | Home | `src/demo/landing/Landing.tsx`, `src/demo/landing/SpiralPad.tsx` | [`home/`](../crates/gallery/src/views/home) |
 | ✅ | Catalog | `src/demo/Catalog.tsx` | [`catalog.rs`](../crates/gallery/src/views/catalog.rs) |
 | ✅ | Recipes | `src/demo/Recipes.tsx`, `src/demo/recipes/` | [`recipes/`](../crates/gallery/src/views/recipes) |
 | ✅ | Instrument | `src/demo/instrument/` | [`instrument/`](../crates/gallery/src/views/instrument) |
-| ⬜ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
+| ✅ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
 | ✅ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
 | ⬜ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
 
@@ -183,3 +184,8 @@ The views differ from the demo in these ways:
 - RESET builds a page anew, so it also scrolls back to where the page opened.
 - TILT in the parallax trial keeps the layers level. A desktop window has no sensor to read.
 - A hit on the performance pad leaves LAST PRESSURE at a dash, because GPUI does not report pressure with a press.
+- The landing page leaves out what documents the package on the web: the article (`Readme.tsx`, `readme.md`), its code samples (`Code.tsx`, `highlight.ts`) and the npm install line. The README of this repository has their place.
+- The landing page has no 1× and 2× buttons, for want of `zoom`. The sector cursor and the bearing scope of the consoles, which the demo enlarges with `zoom`, have a larger `.size(…)` instead, so the text on them keeps its size.
+- The landing panel always has the layout that the demo has in a wide window. The demo rearranges it below 730 pixels, but it still fits at 720, the narrowest that the gallery's window gets.
+- What moves by itself on the landing page and the consoles stops while it is scrolled out of view, and where motion is reduced. The landing panel then starts paused, and still plays when asked to.
+- `cargo gallery consoles` shows the consoles on a page of their own. The demo only has them on the landing page.

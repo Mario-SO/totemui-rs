@@ -1,6 +1,6 @@
 //! The TOTEMui catalog as a native app.
 //!
-//! `cargo run -p gallery` opens the catalog. Add the name of a view or a specimen to open that,
+//! `cargo run -p gallery` opens the landing page. Add the name of a view or a specimen to open that,
 //! or `--screenshot <name> <out.png>` to draw it to a file.
 
 // This crate is an app. Nothing outside it reads its items.
@@ -24,10 +24,10 @@ use crate::app::{Gallery, Route};
 
 const USAGE: &str = "\
 Usage: gallery [NAME]
-       gallery --screenshot NAME OUT.png [--om] [--width PIXELS]
+       gallery --screenshot NAME OUT.png [--om] [--width PIXELS] [--height PIXELS]
 
-NAME is a view (catalog, recipes, instrument, consoles, parallax, templates) or the id of a
-specimen, such as fader. --om turns every optional part of a specimen on.";
+NAME is a view (home, catalog, recipes, instrument, consoles, parallax, templates) or the id of a
+specimen, such as fader. --om turns every optional part of a specimen on. --height is for views.";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -58,7 +58,7 @@ fn main() -> ExitCode {
 fn open(route: Route) {
     gpui_platform::application().run(move |cx: &mut App| {
         prepare(cx);
-        let bounds = Bounds::centered(None, size(px(1144.0), px(860.0)), cx);
+        let bounds = Bounds::centered(None, size(px(1280.0), px(860.0)), cx);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             window_min_size: Some(size(px(720.0), px(480.0))),

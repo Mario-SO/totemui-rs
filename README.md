@@ -85,7 +85,8 @@ Coming from React? [Porting](docs/PORTING.md) maps every idea to its Rust counte
 ## The gallery
 
 ```sh
-cargo gallery                      # the catalog
+cargo gallery                      # the landing page
+cargo gallery catalog              # the catalog
 cargo gallery fader                # the catalog, at one component
 cargo shot fader fader.png --om    # draw a component to a file, with every part on
 ```

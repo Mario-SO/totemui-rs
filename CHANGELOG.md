@@ -10,4 +10,5 @@ All notable changes to totemui are recorded here. Versions follow [Semantic Vers
 - Readouts: `Label`, `Binding`, `Value`, `Time`, `StateLamp`, `Scale`, `Meter`, `Sparkline`, `Delta`, `Marker`, `Live`, `Playhead`, `TimeAxis`, `EventLanes`, `Counter`, `Chip`, `Status`, `Panel`, `FaceKeys`, `Header`, `Controls`, `Grid`, `MovementTrail`, `Blip`, `Scope`, `IdeaWheel`, `WheelSlot`, `DataTag`, `FrequencyTag`, `Callout`, `ChatOutput`, `Log`, `Table`, `Alert`, `Heatmap`, `Waveform`, `Spectrum`, `Dialog` and `Chart`.
 - Helpers: `Clock`, `ParallaxContext`, `Layer`, `Bindings`, `Theme` and `ThemeScope`.
 - `Button::aria_label` and `Button::aria_pressed`.
-- The gallery, a catalog of every component as a native app.
+- `Panel::fill`, `PanelTitleStyle::Bar`, `Chip::min_width`, `Status::min_width`, `EventLanes::label_width` and `TriggerPad::width`.
+- The gallery, a catalog of every component as a native app. It opens on a landing page with an instrument panel and three consoles.

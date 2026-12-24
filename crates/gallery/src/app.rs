@@ -22,15 +22,17 @@ pub enum Route {
 
 impl Default for Route {
     fn default() -> Self {
-        Self::Catalog("btn")
+        Self::View(View::Home)
     }
 }
 
 impl Route {
+    pub const CATALOG: Self = Self::Catalog("btn");
+
     /// Find a view by its name, or a specimen by its id.
     pub fn parse(name: &str) -> Option<Self> {
         if name == "catalog" {
-            return Some(Self::default());
+            return Some(Self::CATALOG);
         }
         View::parse(name)
             .map(Self::View)
@@ -46,12 +48,12 @@ const PADDING: f32 = 12.0;
 const WIDEST: f32 = 1120.0;
 
 /// Where else to read about the components.
-const SITES: [(&str, &str); 2] = [
+pub const SITES: [(&str, &str); 2] = [
     (
         "FIGMA",
         "https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ",
     ),
-    ("GITHUB", "https://github.com/Mario-SO/totemui-react"),
+    ("GITHUB", "https://github.com/Mario-SO/totemui-rs"),
 ];
 
 /// A view asks for another page through what they all share.
@@ -86,7 +88,7 @@ impl Gallery {
                 .collect(),
             index: ScrollHandle::new(),
         };
-        if route != Route::default() {
+        if route != Route::CATALOG {
             gallery.go(route, window, cx);
         }
         gallery
@@ -118,7 +120,7 @@ impl Gallery {
 
     fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(cx);
-        // The logo is a value at twice its size.
+        // The logo is a value at twice its size, and leads to the landing page.
         let logo = "TOTEMui".chars().map(|letter| letter.to_string());
         let logo = div()
             .flex()
@@ -130,6 +132,10 @@ impl Gallery {
             .text_size(px(22.0))
             .line_height(px(24.0))
             .children(logo);
+        let home = Route::View(View::Home);
+        let logo = link("home", "TOTEMui home", cx)
+            .on_click(cx.listener(move |gallery, _, window, cx| gallery.go(home, window, cx)))
+            .child(logo);
         let shapes = [
             (MarkerShape::Cross, Tone::Blue),
             (MarkerShape::Rise, Tone::Green),
@@ -138,7 +144,7 @@ impl Gallery {
         ];
         let legend = shapes.map(|(shape, tone)| Marker::new(shape).tone(tone));
 
-        let mut views = vec![self.tab("CATALOG", Route::default(), cx)];
+        let mut views = vec![self.tab("CATALOG", Route::CATALOG, cx)];
         views.extend(View::ALL.map(|view| self.tab(view.title(), Route::View(view), cx)));
         views.extend(SITES.map(|(title, address)| {
             link(key("site", title), title, cx)
@@ -151,6 +157,7 @@ impl Gallery {
         div()
             .flex()
             .flex_none()
+            .flex_wrap()
             .items_center()
             .gap(px(12.0))
             .child(logo)
@@ -300,10 +307,7 @@ pub fn link(id: impl Into<ElementId>, label: &'static str, cx: &App) -> gpui::St
 impl Render for Gallery {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(cx);
-        let width = (window.viewport_size().width - px(2.0 * PADDING)).min(px(WIDEST));
-        let stage = width - px(INDEX + GUTTER);
-        self.catalog.update(cx, |catalog, _| catalog.fit(stage));
-        div()
+        let page = div()
             .size_full()
             .flex()
             .flex_col()
@@ -312,31 +316,47 @@ impl Render for Gallery {
             .text_color(theme.paper)
             .font_family(theme.font.clone())
             .text_size(px(11.0))
-            .line_height(px(13.0))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_h_0()
-                    .gap(px(16.0))
-                    .w(width)
-                    .pt(px(PADDING))
-                    .child(self.header(cx))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_1()
-                            .min_h_0()
-                            .gap(px(GUTTER))
-                            .child(self.index(cx))
-                            .child(div().flex_none().w(stage).h_full().map(
-                                |stage| match &self.view {
-                                    Some(view) => stage.child(view.clone()),
-                                    None => stage.child(self.catalog.clone()),
-                                },
-                            )),
-                    ),
-            )
+            .line_height(px(13.0));
+        let view = self.view.clone();
+        // The landing page has a header of its own, and the consoles need the room of the index.
+        let view = match (self.route, view) {
+            (Route::View(View::Home), Some(home)) => return page.child(home),
+            (Route::View(View::Consoles), Some(consoles)) => {
+                let header = div()
+                    .flex_none()
+                    .w_full()
+                    .p(px(PADDING))
+                    .child(self.header(cx));
+                let stage = div().flex_1().min_h_0().w_full().child(consoles);
+                return page.child(header).child(stage);
+            }
+            (_, view) => view,
+        };
+        let width = (window.viewport_size().width - px(2.0 * PADDING)).min(px(WIDEST));
+        let stage = width - px(INDEX + GUTTER);
+        self.catalog.update(cx, |catalog, _| catalog.fit(stage));
+        page.child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .gap(px(16.0))
+                .w(width)
+                .pt(px(PADDING))
+                .child(self.header(cx))
+                .child(
+                    div()
+                        .flex()
+                        .flex_1()
+                        .min_h_0()
+                        .gap(px(GUTTER))
+                        .child(self.index(cx))
+                        .child(div().flex_none().w(stage).h_full().map(|stage| match view {
+                            Some(view) => stage.child(view),
+                            None => stage.child(self.catalog.clone()),
+                        })),
+                ),
+        )
     }
 }

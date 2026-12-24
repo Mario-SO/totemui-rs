@@ -22,19 +22,26 @@ struct Options {
     path: String,
     maximal: bool,
     width: Option<f32>,
+    height: Option<f32>,
 }
 
 impl Options {
     fn parse(arguments: &[String]) -> Result<Self, String> {
         let mut names = Vec::new();
-        let (mut maximal, mut width) = (false, None);
+        let (mut maximal, mut width, mut height) = (false, None, None);
         let mut arguments = arguments.iter();
         while let Some(argument) = arguments.next() {
             match argument.as_str() {
                 "--om" => maximal = true,
-                "--width" => {
+                "--width" | "--height" => {
                     let pixels = arguments.next().and_then(|pixels| pixels.parse().ok());
-                    width = Some(pixels.ok_or("--width needs a number of pixels")?);
+                    let pixels = pixels.ok_or(format!("{argument} needs a number of pixels"))?;
+                    let side = if argument == "--width" {
+                        &mut width
+                    } else {
+                        &mut height
+                    };
+                    *side = Some(pixels);
                 }
                 _ => names.push(argument.clone()),
             }
@@ -47,6 +54,7 @@ impl Options {
             path,
             maximal,
             width,
+            height,
         })
     }
 }
@@ -123,7 +131,8 @@ fn capture(options: Options) -> Result<image::RgbaImage, Box<dyn std::error::Err
     } else {
         let route = Route::parse(&options.name).ok_or("there is no such view or specimen")?;
         let width = options.width.unwrap_or(1144.0);
-        cx.open_window(size(px(width), px(900.0)), move |window, cx| {
+        let height = options.height.unwrap_or(900.0);
+        cx.open_window(size(px(width), px(height)), move |window, cx| {
             cx.new(|cx| Gallery::new(route, window, cx))
         })?
         .into()

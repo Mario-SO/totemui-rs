@@ -45,6 +45,11 @@ fn settle(cx: &mut VisualTestContext, width: f32, height: f32) -> &mut VisualTes
     cx
 }
 
+/// The number that a slider or a meter called `name` is at.
+pub fn number(cx: &mut VisualTestContext, name: &str) -> f64 {
+    cx.aria(name)["numeric_value"].as_f64().unwrap()
+}
+
 pub trait Page {
     /// Every node assistive technology is told about.
     fn nodes(&mut self) -> Vec<Json>;

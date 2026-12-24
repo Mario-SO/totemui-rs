@@ -9,6 +9,7 @@ use crate::shared::Shared;
 mod bench;
 mod catalog;
 mod consoles;
+mod home;
 mod instrument;
 mod parallax;
 mod parts;
@@ -22,6 +23,8 @@ pub use catalog::block;
 /// A composition with a page of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum View {
+    /// The landing page, which opens first.
+    Home,
     Recipes,
     Instrument,
     Consoles,
@@ -46,12 +49,13 @@ impl View {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL
             .into_iter()
-            .chain([Self::Position, Self::Board])
+            .chain([Self::Home, Self::Position, Self::Board])
             .find(|view| view.name().eq_ignore_ascii_case(name))
     }
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::Home => "Home",
             Self::Recipes => "Recipes",
             Self::Instrument => "Instrument",
             Self::Consoles => "Consoles",
@@ -64,6 +68,7 @@ impl View {
 
     pub fn title(self) -> &'static str {
         match self {
+            Self::Home => "HOME",
             Self::Recipes => "RECIPES",
             Self::Instrument => "INSTRUMENT",
             Self::Consoles => "CONSOLES",
@@ -81,6 +86,7 @@ impl View {
                 .into()
         };
         match self {
+            Self::Home => cx.new(|cx| home::Home::new(shared, cx)).into(),
             Self::Recipes => cx.new(|cx| Recipes::new(shared, cx)).into(),
             // The instrument is a row of the recipes.
             Self::Instrument => recipes(Anchor::Instrument),
