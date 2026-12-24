@@ -146,7 +146,7 @@ fn reshape(cx: &mut VisualTestContext, shape: &Cell<(usize, usize)>, next: (usiz
 fn a_pattern_of_another_shape_drops_the_stroke(cx: &mut TestAppContext) {
     let commits = Log::new();
     let (cx, shape) = shaped(cx, commits.clone());
-    for (row, next) in [(0, (2, 4)), (1, (1, 8))] {
+    for (row, next) in [(0, (2, 4)), (1, (1, 8)), (0, (0, 0)), (0, (2, 0))] {
         reshape(cx, &shape, (2, 8));
         let (x, y) = cell(row, 6);
         cx.press(x, y);
@@ -155,8 +155,9 @@ fn a_pattern_of_another_shape_drops_the_stroke(cx: &mut TestAppContext) {
         let (x, y) = cell(0, 1);
         cx.drag(x, y);
         cx.release(x, y);
-        assert!(!lit(cx, "KICK step 2"));
         assert!(commits.take().is_empty());
+        reshape(cx, &shape, (2, 8));
+        assert!(!lit(cx, "KICK step 2"));
     }
     // The next press starts afresh.
     let (x, y) = cell(0, 1);
@@ -218,6 +219,27 @@ fn a_pattern_of_the_same_shape_keeps_the_stroke(cx: &mut TestAppContext) {
     cx.release(to, y);
     let painted = vec!["###.".to_string(), "####".to_string()];
     assert_eq!(commits.take(), [(painted, EditSource::Pointer)]);
+}
+
+#[gpui::test]
+fn keys_follow_a_track_to_its_new_place(cx: &mut TestAppContext) {
+    let turned = Rc::new(Cell::new(false));
+    let prop = turned.clone();
+    let cx = mount(cx, move |_, _| {
+        let mut tracks = ["A", "B", "C"].map(|name| StepTrack::new(name, name));
+        if prop.get() {
+            tracks.reverse();
+        }
+        StepGrid::new("grid", "Grid", tracks, vec![vec![false; 4]; 3]).om(StepGridOm::none())
+    });
+    let (x, y) = cell(0, 1);
+    cx.click(x, y);
+    assert_eq!(cx.focused().as_deref(), Some("A step 2"));
+    turned.set(true);
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    cx.keys("up");
+    assert_eq!(cx.focused().as_deref(), Some("B step 2"));
 }
 
 #[gpui::test]

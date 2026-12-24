@@ -413,7 +413,6 @@ impl RenderOnce for StepGrid {
 
         // Tab stops once: at the cell that had focus last.
         let home = window.use_keyed_state(key(&id, "home"), cx, |_, _| Place::default());
-        let stop = board.clamp(*home.read(cx));
         let mut handles: Vec<FocusHandle> = Vec::new();
         let mut cells: Vec<(Place, ElementId, Control)> = Vec::new();
         for (row, track) in tracks.iter().enumerate() {
@@ -422,10 +421,16 @@ impl RenderOnce for StepGrid {
                 let track = ElementId::from((key(&id, "track"), track.id.clone()));
                 let id = ElementId::from((track, SharedString::from(column.to_string())));
                 let control = Control::new(&id, disabled, window, cx);
-                control.tab_stop(place == stop, cx);
                 handles.push(control.focus_handle(cx));
                 cells.push((place, id, control));
             }
+        }
+        // Focus stays with its track when the tracks change places, and home goes along.
+        let focused = handles.iter().position(|cell| cell.is_focused(window));
+        let stop = focused.map_or_else(|| board.clamp(*home.read(cx)), |index| cells[index].0);
+        home.update(cx, |home, _| *home = stop);
+        for (place, _, control) in &cells {
+            control.tab_stop(*place == stop, cx);
         }
         let visit = {
             let home = home.clone();
@@ -444,6 +449,10 @@ impl RenderOnce for StepGrid {
         let sheet = drag_sheet(&id, !disabled && !is_empty, window, cx, {
             let (editing, visit) = (editing.clone(), visit.clone());
             move |drag: &Drag, window: &mut Window, cx: &mut App| {
+                // The last step can go while the button is down.
+                if is_empty {
+                    return;
+                }
                 let at = board.at(drag.x, drag.y, side);
                 match drag.phase {
                     Phase::Start => {
@@ -478,7 +487,7 @@ impl RenderOnce for StepGrid {
                 let key = event.keystroke.key.as_str();
                 if key == "escape" && editing.source(cx).is_some() {
                     editing.cancel(window, cx);
-                } else if let Some(next) = board.press(key, board.clamp(*home.read(cx)))
+                } else if let Some(next) = board.press(key, *home.read(cx))
                     && is_plain(event)
                 {
                     visit(next, window, cx);

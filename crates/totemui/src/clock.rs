@@ -259,7 +259,12 @@ fn run(clock: &Entity<ClockState>, cx: &mut App) {
         while let Some(wait) = cx.update(|cx| {
             let clock = weak.upgrade()?;
             let asleep = watch(&clock, cx);
+            let now = cx.background_executor().now();
             clock.update(cx, |state, _| {
+                // The time asleep does not count, whatever woke the clock.
+                if asleep.is_empty() && !state.asleep.is_empty() {
+                    state.last = now;
+                }
                 state.asleep = asleep;
                 state.next_wait()
             })
@@ -286,8 +291,6 @@ fn watch(clock: &Entity<ClockState>, cx: &mut App) -> Vec<Subscription> {
         let weak = clock.downgrade();
         let wake = move |_, _: &mut Window, cx: &mut App| {
             if let Some(clock) = weak.upgrade() {
-                let now = cx.background_executor().now();
-                clock.update(cx, |state, _| state.last = now);
                 run(&clock, cx);
             }
         };
@@ -478,6 +481,20 @@ mod tests {
         run(1000, cx);
         run(125, cx);
         assert_eq!(ticks.borrow().last(), Some(&125.0));
+    }
+
+    #[gpui::test]
+    fn a_new_window_that_listens_at_once_does_not_jump(cx: &mut TestAppContext) {
+        let first = window(cx);
+        let clock = cx.update(|cx| Clock::new(Fps::Fps8, cx));
+        let (ticks, _subscription) = record(&clock, Channel::Motion, cx);
+        cx.simulate_window_visibility_change(first, WindowVisibility::Hidden);
+        run(1000, cx);
+        run(500, cx);
+        window(cx);
+        let (_, _another) = record(&clock, Channel::Motion, cx);
+        run(125, cx);
+        assert_eq!(ticks.take(), [125.0]);
     }
 
     #[gpui::test]
