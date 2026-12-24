@@ -127,7 +127,7 @@ fn matching(label: &str, query: &str) -> Option<(i64, Vec<usize>)> {
     } else {
         let mut places: Vec<usize> = Vec::new();
         for letter in query.into_iter().filter(|letter| *letter != ' ') {
-            let from = places.last().map_or(0, |last| last + 1);
+            let from = places.last().map_or_default(|last| last + 1);
             let next = label[from..].iter().position(|(_, other)| *other == letter);
             places.push(from + next?);
         }

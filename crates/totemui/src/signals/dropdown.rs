@@ -196,7 +196,7 @@ fn find(labels: &[&str], from: Option<usize>, typed: &str) -> Option<usize> {
     } else {
         (typed, 0)
     };
-    let start = from.map_or(0, |from| from + skip);
+    let start = from.map_or_default(|from| from + skip);
     (0..labels.len())
         .map(|step| (start + step) % labels.len())
         .find(|index| labels[*index].starts_with(typed))
@@ -312,8 +312,8 @@ impl Picker {
         let last = self.stops.len().saturating_sub(1);
         match stroke.key.as_str() {
             "escape" => self.close(window, cx),
-            "down" => self.go(at.map_or(0, |at| (at + 1).min(last)), window, cx),
-            "up" => self.go(at.map_or(0, |at| at.saturating_sub(1)), window, cx),
+            "down" => self.go(at.map_or_default(|at| (at + 1).min(last)), window, cx),
+            "up" => self.go(at.map_or_default(|at| at.saturating_sub(1)), window, cx),
             "home" | "pageup" => self.go(0, window, cx),
             "end" | "pagedown" => self.go(last, window, cx),
             "space" if self.is_typing(cx) => {

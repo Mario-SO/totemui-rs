@@ -226,7 +226,7 @@ fn truncated(text: &SharedString, tracking: f32, width: Pixels, window: &Window)
         end = text[..end]
             .char_indices()
             .next_back()
-            .map_or(0, |(at, _)| at);
+            .map_or_default(|(at, _)| at);
     }
 }
 

@@ -31,7 +31,9 @@ pub(crate) fn tidy(value: f64) -> f64 {
 pub(crate) fn places(value: f64) -> i32 {
     let text = text(value);
     let (digits, exponent) = text.split_once('e').unwrap_or((&text, "0"));
-    let decimals = digits.split_once('.').map_or(0, |(_, tail)| tail.len());
+    let decimals = digits
+        .split_once('.')
+        .map_or_default(|(_, tail)| tail.len());
     decimals as i32 - exponent.parse::<i32>().unwrap_or(0)
 }
 

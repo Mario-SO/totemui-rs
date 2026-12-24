@@ -486,7 +486,7 @@ fn pick<T: Copy + PartialEq + 'static>(
         .map(|&(name, _)| SelectorOption::new(name, name))
         .collect();
     let named = |(_, choice): &&(&'static str, T)| *choice == value;
-    let current = choices.iter().find(named).map_or("", |&(name, _)| name);
+    let current = choices.iter().find(named).map_or_default(|&(name, _)| name);
     Selector::new(label, label, current, options).on_change(cx.listener(
         move |page, name: &SharedString, _, cx| {
             if let Some(&(_, value)) = choices.iter().find(|(choice, _)| name == *choice) {

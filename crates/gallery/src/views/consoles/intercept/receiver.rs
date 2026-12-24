@@ -212,9 +212,7 @@ impl Reception {
     /// How far the target is from the middle of the passband, in kilohertz.
     pub fn drift(&self) -> f64 {
         let target = self.target.as_ref();
-        target.map_or(0.0, |target| {
-            round((self.at(self.center) - target.mhz) * 1000.0)
-        })
+        target.map_or_default(|target| round((self.at(self.center) - target.mhz) * 1000.0))
     }
 
     /// The bit error rate while listening in `mode`, as it is written on the tag.
@@ -390,7 +388,7 @@ impl Receiver {
             keep_last(&mut self.last_capture, 11);
             self.last_capture.push(event);
         }
-        let id = self.entries.last().map_or(0, |entry| entry.id) + 1;
+        let id = self.entries.last().map_or_default(|entry| entry.id) + 1;
         keep_last(&mut self.entries, 39);
         self.entries.push(Entry {
             id,
@@ -451,7 +449,7 @@ impl Receiver {
     /// Start or hold the capture.
     pub fn capture(&mut self) {
         self.baseline = self.receive().rssi;
-        self.capturing = !self.capturing;
+        self.capturing.toggle();
         let (tone, text) = if self.capturing {
             self.capture_start = self.t;
             self.last_capture.clear();

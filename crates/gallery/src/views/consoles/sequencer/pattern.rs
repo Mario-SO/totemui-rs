@@ -157,7 +157,7 @@ impl Sequencer {
             round(progress) as usize % STEPS
         };
         let cell = &mut self.pattern[voice][step];
-        *cell = !*cell;
+        cell.toggle();
     }
 
     /// The level of each voice.

@@ -74,7 +74,7 @@ impl<'a> Pen<'a> {
 
     /// Fill an area with a checkerboard of square cells. The board starts at the pen's origin,
     /// so neighboring areas line up.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub(crate) fn dither(
         &mut self,
         x: f32,

@@ -160,7 +160,7 @@ fn word_at(text: &str, at: usize) -> Range<usize> {
         .find(|word| at < word.end)
         .unwrap_or_else(|| {
             let last = text.split_word_bound_indices().next_back();
-            last.map_or(0, |(start, _)| start)..text.len()
+            last.map_or_default(|(start, _)| start)..text.len()
         })
 }
 
@@ -172,7 +172,7 @@ fn step(text: &str, at: usize, reach: Reach, back: bool) -> usize {
         (Reach::Letter, true) => text[..at]
             .grapheme_indices(true)
             .next_back()
-            .map_or(0, |(start, _)| start),
+            .map_or_default(|(start, _)| start),
         (Reach::Letter, false) => text[at..]
             .graphemes(true)
             .next()
@@ -252,7 +252,7 @@ impl Laid {
     fn index(&self, x: Pixels) -> usize {
         let distance = |stop: &(usize, Pixels)| (stop.1 - x).abs();
         let nearest = self.stops.iter().min_by_key(|stop| distance(stop));
-        nearest.map_or(0, |(start, _)| *start)
+        nearest.map_or_default(|(start, _)| *start)
     }
 }
 

@@ -20,7 +20,7 @@ pub(crate) fn destination(
     count: usize,
 ) -> Option<usize> {
     let last = count.checked_sub(1)?;
-    let on = index.map_or(0, |index| (index + 1) % count);
+    let on = index.map_or_default(|index| (index + 1) % count);
     let back = index.map_or(last, |index| (index + last) % count);
     Some(match (key, arrows) {
         ("right", _) | ("down", Arrows::List) | ("up", Arrows::Dial) => on,

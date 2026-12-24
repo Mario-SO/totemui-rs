@@ -372,7 +372,7 @@ impl RenderOnce for StepGrid {
             om,
             ..
         } = self;
-        let columns = self.value.first().map_or(0, Vec::len);
+        let columns = self.value.first().map_or_default(Vec::len);
         let even = self.value.iter().all(|row| row.len() == columns);
         require(
             "StepGrid",

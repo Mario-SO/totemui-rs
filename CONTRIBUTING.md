@@ -52,3 +52,7 @@ A view works the same way: it lives in `crates/gallery/src/views/`, and takes th
 - Methods that switch something on take a `bool`, so callers need no `if`.
 - Comments say why. The code says what.
 - `unwrap` belongs in tests. Elsewhere, handle it or `expect` with the reason it holds.
+
+## Language and library versions
+
+The code targets Rust 1.100 and GPUI 0.3. Before you raise either, read [Rust's release notes](https://doc.rust-lang.org/stable/releases.html) and the [GPUI release notes and migration guide](https://github.com/zed-industries/gpui), then replace what they deprecate in the same change.
