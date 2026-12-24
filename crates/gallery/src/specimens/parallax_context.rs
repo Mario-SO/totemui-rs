@@ -4,7 +4,7 @@ use totemui::{
 };
 
 use super::Specimen;
-use crate::chrome::{choices, named, note, setting, stack};
+use crate::chrome::{choices, named, note, open_trial, setting, stack};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy)]
@@ -139,6 +139,8 @@ impl Render for ParallaxContextSpecimen {
             .child(setting("disabled", "DISABLED", self.disabled, disable))
             .child(field)
             .child(note(
-                "Hover the field. Unwrapped children stay put. Decorative layers shift by whole pixels.",))
+                "Hover the field. Unwrapped children stay put. Decorative layers shift by whole pixels.",
+            ))
+            .child(open_trial(&self.shared, cx))
     }
 }

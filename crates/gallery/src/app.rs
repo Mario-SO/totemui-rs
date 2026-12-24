@@ -1,14 +1,14 @@
 //! The window: a header, an index and the view it points at.
 
 use gpui::{
-    AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle, InteractiveElement,
-    IntoElement, KeyDownEvent, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyView, App, AppContext, Context, ElementId, Entity, EventEmitter, FocusHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, Role, ScrollHandle,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use totemui::{Button, Fps, Label, Marker, MarkerShape, Theme, Tone};
 
 use crate::chrome::motion_picker;
-use crate::registry::{Entry, Stream};
+use crate::registry::{ENTRIES, Entry, Stream};
 use crate::shared::Shared;
 use crate::views::{Catalog, View};
 
@@ -42,14 +42,29 @@ impl Route {
 const INDEX: f32 = 188.0;
 const GUTTER: f32 = 28.0;
 const PADDING: f32 = 12.0;
+/// The widest the index and the stage get together.
 const WIDEST: f32 = 1120.0;
+
+/// Where else to read about the components.
+const SITES: [(&str, &str); 2] = [
+    (
+        "FIGMA",
+        "https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ",
+    ),
+    ("GITHUB", "https://github.com/Mario-SO/totemui-react"),
+];
+
+/// A view asks for another page through what they all share.
+impl EventEmitter<Route> for Shared {}
 
 pub struct Gallery {
     route: Route,
     shared: Entity<Shared>,
     catalog: Entity<Catalog>,
     view: Option<AnyView>,
-    index: FocusHandle,
+    /// The rows of the index, in order.
+    rows: Vec<FocusHandle>,
+    index: ScrollHandle,
 }
 
 impl Gallery {
@@ -57,12 +72,19 @@ impl Gallery {
         let shared = cx.new(|cx| Shared::new(cx));
         let clock = shared.read(cx).clock.clone();
         cx.observe(clock.entity(), |_, _, cx| cx.notify()).detach();
+        cx.subscribe_in(&shared, window, |gallery, _, route: &Route, window, cx| {
+            gallery.go(*route, window, cx);
+        })
+        .detach();
         let mut gallery = Self {
             route,
             catalog: cx.new(|cx| Catalog::new(shared.clone(), cx)),
             shared,
             view: None,
-            index: cx.focus_handle(),
+            rows: (0..ENTRIES.len() + View::ALL.len())
+                .map(|_| cx.focus_handle().tab_stop(true))
+                .collect(),
+            index: ScrollHandle::new(),
         };
         if route != Route::default() {
             gallery.go(route, window, cx);
@@ -118,6 +140,12 @@ impl Gallery {
 
         let mut views = vec![self.tab("CATALOG", Route::default(), cx)];
         views.extend(View::ALL.map(|view| self.tab(view.title(), Route::View(view), cx)));
+        views.extend(SITES.map(|(title, address)| {
+            link(key("site", title), title, cx)
+                .on_click(move |_, _, cx| cx.open_url(address))
+                .child(Label::new(title).tracking(1.0))
+                .into_any_element()
+        }));
 
         let clock = self.shared.read(cx).clock.clone();
         div()
@@ -132,6 +160,7 @@ impl Gallery {
             .child(motion_picker("fps", "Catalog motion FPS", &clock, cx))
             .child(
                 Button::new("reset", "RESET")
+                    .aria_label("Reset catalog")
                     .on_click(cx.listener(|gallery, _, window, cx| gallery.reset(window, cx))),
             )
     }
@@ -156,6 +185,7 @@ impl Gallery {
     }
 
     fn index(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut handles = self.rows.iter();
         let mut rows = Vec::new();
         for (title, stream) in [
             ("SIGNALS", Stream::Signals),
@@ -166,33 +196,54 @@ impl Gallery {
             rows.push(heading(title, count));
             for entry in Entry::of(stream) {
                 let route = Route::Catalog(entry.id);
-                rows.push(self.row(entry.name, entry.code(), route, cx));
+                let focus = handles.next();
+                rows.extend(focus.map(|row| self.row(row, entry.name, entry.code(), route, cx)));
             }
         }
         rows.push(heading("COMPOSITIONS", String::new()));
         for view in View::ALL {
-            rows.push(self.row(view.name(), String::new(), Route::View(view), cx));
+            let (focus, route) = (handles.next(), Route::View(view));
+            rows.extend(focus.map(|row| self.row(row, view.name(), String::new(), route, cx)));
         }
         div()
             .id("index")
-            .track_focus(&self.index)
+            .track_scroll(&self.index)
             .flex_none()
             .w(px(INDEX))
             .h_full()
             .overflow_y_scroll()
-            .on_key_down(|event: &KeyDownEvent, window, cx| {
-                match event.keystroke.key.as_str() {
-                    "down" => window.focus_next(cx),
-                    "up" => window.focus_prev(cx),
-                    _ => return,
+            .on_key_down(cx.listener(|gallery, event: &KeyDownEvent, window, cx| {
+                if gallery.walk(&event.keystroke.key, window, cx) {
+                    cx.stop_propagation();
                 }
-                cx.stop_propagation();
-            })
+            }))
             .children(rows)
+    }
+
+    /// Move focus along the index, stopping at its ends.
+    fn walk(&self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let focused = self.rows.iter().position(|row| row.is_focused(window));
+        let (Some(index), last) = (focused, self.rows.len() - 1) else {
+            return false;
+        };
+        let next = match key {
+            "down" | "right" => last.min(index + 1),
+            "up" | "left" => index.saturating_sub(1),
+            "home" => 0,
+            "end" => last,
+            _ => return false,
+        };
+        window.focus(&self.rows[next], cx);
+        // Every group has a heading, which counts as an item of the index too.
+        let group = ENTRIES.get(next).map_or(3, |entry| entry.stream as usize);
+        self.index.scroll_to_item(next + group + 1);
+        cx.notify();
+        true
     }
 
     fn row(
         &self,
+        focus: &FocusHandle,
         name: &'static str,
         code: String,
         route: Route,
@@ -205,6 +256,7 @@ impl Gallery {
             (Tone::Paper, Tone::Muted)
         };
         link(key("row", name), name, cx)
+            .track_focus(focus)
             .flex()
             .justify_between()
             .py(px(1.0))
@@ -233,7 +285,7 @@ fn key(group: &'static str, name: &'static str) -> ElementId {
 }
 
 /// A focusable link, highlighted while it has keyboard focus.
-fn link(id: impl Into<ElementId>, label: &'static str, cx: &App) -> gpui::Stateful<gpui::Div> {
+pub fn link(id: impl Into<ElementId>, label: &'static str, cx: &App) -> gpui::Stateful<gpui::Div> {
     let blue = Theme::of(cx).blue;
     div()
         .id(id)
@@ -248,7 +300,7 @@ fn link(id: impl Into<ElementId>, label: &'static str, cx: &App) -> gpui::Statef
 impl Render for Gallery {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(cx);
-        let width = window.viewport_size().width.min(px(WIDEST)) - px(2.0 * PADDING);
+        let width = (window.viewport_size().width - px(2.0 * PADDING)).min(px(WIDEST));
         let stage = width - px(INDEX + GUTTER);
         self.catalog.update(cx, |catalog, _| catalog.fit(stage));
         div()

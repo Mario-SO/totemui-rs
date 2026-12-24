@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, Div, InteractiveElement, ParentElement, Role, Stateful, StatefulInteractiveElement,
-    Styled, Window, div, px,
+    App, Div, ElementId, InteractiveElement, ParentElement, Role, Stateful,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use totemui::{Label, LabelOm, Switch, Tone, prelude::*};
 
@@ -25,14 +25,14 @@ pub fn heading() -> Div {
 
 /// The title of a section. It pushes the rest of its heading to the far end.
 pub fn title(text: &'static str, tone: Tone) -> Stateful<Div> {
-    let text = text.to_uppercase();
+    let words = text.to_uppercase();
     div()
-        .id("title")
+        .id((ElementId::from("title"), text))
         .role(Role::Heading)
         .aria_level(2)
-        .aria_label(text.clone())
+        .aria_label(words.clone())
         .mr_auto()
-        .child(Label::new(text).tone(tone).om(LabelOm::new().rule(true)))
+        .child(Label::new(words).tone(tone).om(LabelOm::new().rule(true)))
 }
 
 /// A switch with its name in front of it. A click on the name switches too.

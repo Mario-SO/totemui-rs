@@ -161,3 +161,51 @@ impl Render for Catalog {
             .child(self.grid(Stream::Helpers, cx))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, VisualTestContext};
+
+    use crate::app::Route;
+    use crate::views::bench::{Page, launch};
+
+    fn level(cx: &mut VisualTestContext) -> f64 {
+        cx.aria("Gain level")["numeric_value"].as_f64().unwrap()
+    }
+
+    #[gpui::test]
+    fn arrows_walk_the_index_and_stop_at_its_ends(cx: &mut TestAppContext) {
+        let cx = launch(Route::Catalog("btn"), 2400.0, cx);
+        cx.using("Button", "down");
+        assert_eq!(cx.focused().as_deref(), Some("Switch"));
+        cx.keys("left up");
+        assert_eq!(cx.focused().as_deref(), Some("Button"));
+        cx.keys("end right");
+        assert_eq!(cx.focused().as_deref(), Some("Templates"));
+        cx.keys("home");
+        assert_eq!(cx.focused().as_deref(), Some("Button"));
+    }
+
+    #[gpui::test]
+    fn one_reset_puts_back_what_the_specimens_share(cx: &mut TestAppContext) {
+        let cx = launch(Route::Catalog("btn"), 2400.0, cx);
+        cx.using("GAIN", "end");
+        assert_eq!(level(cx), 100.0);
+        cx.using("Reset Meter", "space");
+        assert_eq!(level(cx), 70.0);
+        cx.using("GAIN", "home");
+        cx.using("Reset catalog", "space");
+        assert_eq!(level(cx), 70.0);
+    }
+
+    #[gpui::test]
+    fn the_helpers_lead_to_the_parallax_trial(cx: &mut TestAppContext) {
+        let cx = launch(Route::Catalog("btn"), 2400.0, cx);
+        cx.using("Open parallax trial", "enter");
+        assert!(cx.has("Parallax trial"));
+        // The page starts over, and the clock with it.
+        cx.using("INTERACTIVE MONITOR", "space");
+        cx.using("Reset catalog", "space");
+        assert_eq!(cx.aria("INTERACTIVE MONITOR")["toggled"], "True");
+    }
+}

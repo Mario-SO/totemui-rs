@@ -10,6 +10,7 @@ use serde_json::Value as Json;
 use totemui::Clock;
 
 use super::View;
+use crate::app::{Gallery, Route};
 use crate::shared::Shared;
 
 struct Stage(AnyView);
@@ -26,11 +27,22 @@ pub fn open(view: View, cx: &mut TestAppContext) -> (&mut VisualTestContext, Clo
     let shared = cx.new(|cx| Shared::new(cx));
     let clock = shared.read_with(cx, |shared, _| shared.clock.clone());
     let (_, cx) = cx.add_window_view(|_, cx| Stage(view.build(shared, cx)));
-    cx.simulate_resize(size(px(904.0), px(2400.0)));
+    (settle(cx, 904.0, 2400.0), clock)
+}
+
+/// Open the app at `route`, as wide as it starts out.
+pub fn launch(route: Route, height: f32, cx: &mut TestAppContext) -> &mut VisualTestContext {
+    cx.update(crate::prepare);
+    let (_, cx) = cx.add_window_view(|window, cx| Gallery::new(route, window, cx));
+    settle(cx, 1280.0, height)
+}
+
+fn settle(cx: &mut VisualTestContext, width: f32, height: f32) -> &mut VisualTestContext {
+    cx.simulate_resize(size(px(width), px(height)));
     cx.update(|window, _| window.activate_window());
     cx.simulate_accessibility_activation();
     cx.run_until_parked();
-    (cx, clock)
+    cx
 }
 
 pub trait Page {
@@ -55,7 +67,7 @@ pub trait Page {
 
     /// Walk to the control called `name` with Tab, and press keys there.
     fn using(&mut self, name: &str, keys: &'static str) {
-        for _ in 0..200 {
+        for _ in 0..400 {
             if self.focused().as_deref() == Some(name) {
                 return self.keys(keys);
             }

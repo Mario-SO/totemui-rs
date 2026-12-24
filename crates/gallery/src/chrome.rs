@@ -2,14 +2,16 @@
 
 use gpui::{
     App, AppContext, Context, Div, ElementId, Entity, IntoElement, ParentElement, Render,
-    SharedString, Styled, Window, div, prelude::FluentBuilder, px,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder, px,
 };
 use totemui::{
     Button, Clock, Dropdown, DropdownOption, Fps, Label, OptionRow, Selector, SelectorOption,
     Switch, SwitchOm, Tone, prelude::*,
 };
 
+use crate::app::{Route, link};
 use crate::shared::Shared;
+use crate::views::View;
 
 /// The column a specimen stacks its rows in.
 pub fn stack() -> Div {
@@ -40,6 +42,16 @@ pub fn prose(text: &'static str, width: f32) -> impl IntoElement {
         .gap_x(px(8.0))
         .max_w(px(width))
         .children(words)
+}
+
+/// Leads to the page that shows more of what a helper does.
+pub fn open_trial(shared: &Entity<Shared>, cx: &App) -> impl IntoElement + use<> {
+    let (shared, title) = (shared.clone(), "Open parallax trial");
+    link("trial", title, cx)
+        .on_click(move |_, _, cx| {
+            shared.update(cx, |_, cx| cx.emit(Route::View(View::Parallax)));
+        })
+        .child(Label::new(title).tone(Tone::Blue).tracking(1.0))
 }
 
 /// Pick one of a few named values.

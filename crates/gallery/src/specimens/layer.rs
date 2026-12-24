@@ -3,7 +3,7 @@ use totemui::{Fader, FaderOm, Label, Layer, ParallaxContext, Part, Tone, Value, 
 
 use super::Specimen;
 use super::parallax_context::Input;
-use crate::chrome::{choices, named, note, stack};
+use crate::chrome::{choices, named, note, open_trial, stack};
 use crate::shared::Shared;
 
 #[derive(Clone, Copy)]
@@ -56,8 +56,9 @@ impl Render for LayerSpecimen {
         let layer = match self.role {
             Role::Interactive => {
                 let percent = |value: Value| value.om(ValueOm::new().unit("%"));
-                let fader = Fader::new("gain", "GAIN", 70)
-                    .om(FaderOm::new().label(true).value(Part::with(percent)));
+                let fader = Fader::new("gain", "Helper layer gain", 70).om(FaderOm::new()
+                    .label(Part::with(|_| Label::new("GAIN")))
+                    .value(Part::with(percent)));
                 Layer::new(depth, fader).interactive(true)
             }
             Role::Decorative => Layer::new(depth, Label::new("MARK").tone(Tone::Pink)),
@@ -73,6 +74,8 @@ impl Render for LayerSpecimen {
             .child(choices("Role", self.role, choose_role))
             .child(field)
             .child(note(
-                "Decorative layers ignore the pointer. Interactive layers keep the wrapped fader usable.",))
+                "Decorative layers ignore the pointer. Interactive layers keep the wrapped fader usable.",
+            ))
+            .child(open_trial(&self.shared, cx))
     }
 }

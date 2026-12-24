@@ -72,6 +72,8 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | `PointerEvent.pressure` | GPUI does not report it with a press. `TriggerPadHit::pressure` is always `None` |
 | `--tt-log-width` and the like | `.width(…)` on `Log`, `ChatOutput`, `Alert`, `Dialog` and `FaceKeys` |
 | CSS that takes the box off a `<select>` | `Dropdown::flat(true)` |
+| `aria-label` and `aria-pressed` on a `Button` | `.aria_label(…)` and `.aria_pressed(…)`. For another control, its label is that name; draw the one on screen with `.label(Part::with(\|_\| Label::new("GAIN")))` |
+| `zoom: 2` | None. GPUI 0.3 scales a whole window and never a part of one, and offers an app no way to set that. A component draws in whole pixels with text at 11, so a larger rem changes nothing. Turn the display's scale up instead |
 | A thrown `RangeError` | A panic that names the component. Each type lists its conditions under "Panics" |
 
 Two more things follow from GPUI:
@@ -167,8 +169,17 @@ An unfinished view is a file with nothing but a comment. The gallery shows NOT P
 | | View | Source | Port |
 | --- | --- | --- | --- |
 | ✅ | Catalog | `src/demo/Catalog.tsx` | [`catalog.rs`](../crates/gallery/src/views/catalog.rs) |
-| ⬜ | Recipes | `src/demo/Recipes.tsx`, `src/demo/recipes/` | [`recipes/`](../crates/gallery/src/views/recipes) |
-| ⬜ | Instrument | `src/demo/instrument/` | [`instrument/`](../crates/gallery/src/views/instrument) |
+| ✅ | Recipes | `src/demo/Recipes.tsx`, `src/demo/recipes/` | [`recipes/`](../crates/gallery/src/views/recipes) |
+| ✅ | Instrument | `src/demo/instrument/` | [`instrument/`](../crates/gallery/src/views/instrument) |
 | ⬜ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
-| ⬜ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
+| ✅ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
 | ⬜ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
+
+The views differ from the demo in these ways:
+
+- The catalog has no 2× button, and the instrument's board is always the half size that the demo has in a narrow window. Both need `zoom`, as explained above.
+- The BOARD button opens a window of its own. `cargo gallery board` shows the board inside the gallery.
+- `cargo gallery instrument` and `cargo gallery position` open the recipes at that row, like the demo's `#instrument` and `#position`.
+- RESET builds a page anew, so it also scrolls back to where the page opened.
+- TILT in the parallax trial keeps the layers level. A desktop window has no sensor to read.
+- A hit on the performance pad leaves LAST PRESSURE at a dash, because GPUI does not report pressure with a press.

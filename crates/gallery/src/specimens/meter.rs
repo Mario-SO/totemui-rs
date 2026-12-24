@@ -1,5 +1,5 @@
 use gpui::{Context, Entity, IntoElement, ParentElement, Render, Window};
-use totemui::{Meter, MeterFill, MeterOm, Orientation, Value, ValueOm};
+use totemui::{Meter, MeterFill, MeterOm, Orientation, Value, ValueOm, prelude::*};
 
 use super::Specimen;
 use crate::chrome::{Menu, StartsWith, choices, named, stack};
@@ -38,6 +38,8 @@ impl Render for MeterSpecimen {
             .threshold(menu.on("Threshold").then_some(85.0))
             .peak(menu.on("Peak").then_some(90.0));
         let meter = Meter::new(gain)
+            .id("level")
+            .aria_label("Gain level")
             .orientation(self.orientation)
             .fill(self.fill)
             .om(om);
