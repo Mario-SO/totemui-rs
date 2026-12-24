@@ -1,8 +1,5 @@
 //! Components that people operate.
 
-// A module exports nothing until its component is ported.
-#![allow(unused_imports)]
-
 mod button;
 mod command_menu;
 mod dropdown;

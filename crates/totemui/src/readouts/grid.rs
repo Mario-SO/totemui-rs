@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Hsla, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled,
-    Window, div, prelude::FluentBuilder, px,
+    App, Hsla, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled, Window, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::internal::art;

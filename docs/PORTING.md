@@ -65,6 +65,7 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
 | `<dialog>` and `showModal()` | `Dialog` draws its own layer over the window, keeps Tab inside it, and returns focus. GPUI 0.3 cannot tell assistive technology that it is modal |
+| The box of a `Dialog`, which shrinks to its content though the CSS wants it as wide as the dialog | As wide as `.width(…)` |
 | `role="alert"`, `role="status"` and `role="log"` | The same roles. GPUI 0.3 has no setting for live regions, so the platform decides what it reads aloud |
 | `autoFocus` in a `Dialog` | `.auto_focus(true)` on a `TextInput`. Otherwise the close button has focus |
 | Text as a child of `Alert` or `Dialog` | `.message(…)`, which wraps. Other children come after it |

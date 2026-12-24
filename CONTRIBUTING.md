@@ -13,7 +13,7 @@ CI runs the same four. Read [Architecture](docs/ARCHITECTURE.md) once before the
 
 ## Port a component
 
-The React package is the source of truth for behavior, sizes and names. This takes `Stepper` as the example. Its files exist already as stubs, declared and exported.
+The React package is the source of truth for behavior, sizes and names. This takes `Stepper` as the example. A new component also needs a line in `signals/mod.rs` or `readouts/mod.rs`, in `specimens/mod.rs` and in `registry.rs`.
 
 1. **Read the original**: `src/lib/signals/Stepper.tsx` and its CSS, its specimen in `src/demo/`, and what `tests/` expects of it.
 2. **Read a finished component like it**, and follow its order and wording:
@@ -33,7 +33,7 @@ The React package is the source of truth for behavior, sizes and names. This tak
    - Give it a role, a label, its value and its actions. Every action has a key.
    - Document each public item in a sentence. Give the component an example, and a `# Panics` section if it can panic.
 4. **Test it.** Arithmetic goes at the end of the file. What happens when it is used goes in `crates/totemui/tests/components/stepper.rs`, with a `mod stepper;` line in `main.rs` beside it. `support.rs` there has `mount`, `Log` and short names for pointer and keyboard input.
-5. **Show it.** Write `StepperSpecimen` in `crates/gallery/src/specimens/stepper.rs`, with the same choices and switches as the original's specimen. The registry lists it already. `chrome.rs` has `Menu` for the optional parts, `choices` for named values, and `shared.rs` holds the values that specimens have in common.
+5. **Show it.** Write `StepperSpecimen` in `crates/gallery/src/specimens/stepper.rs`, with the same choices and switches as the original's specimen. `chrome.rs` has `Menu` for the optional parts, `choices` for named values, and `shared.rs` holds the values that specimens have in common.
 6. **Compare it** with the original at twice its size, with and without its parts:
 
    ```sh

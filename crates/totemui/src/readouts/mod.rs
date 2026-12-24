@@ -1,8 +1,5 @@
 //! Components that show something.
 
-// A module exports nothing until its component is ported.
-#![allow(unused_imports)]
-
 mod alert;
 mod binding;
 mod blip;

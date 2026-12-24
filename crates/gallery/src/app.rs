@@ -49,6 +49,8 @@ const GUTTER: f32 = 28.0;
 const PADDING: f32 = 12.0;
 /// The widest the index and the stage get together.
 const WIDEST: f32 = 1120.0;
+/// The templates get the whole width, up to this.
+const WIDEST_TEMPLATE: f32 = 1224.0;
 
 /// Where else to read about the components.
 pub const SITES: [(&str, &str); 2] = [
@@ -340,8 +342,11 @@ impl Render for Gallery {
             }
             (_, view) => view,
         };
-        let width = (window.viewport_size().width - px(2.0 * PADDING)).min(px(WIDEST));
-        let stage = width - px(INDEX + GUTTER);
+        let templates = self.is_current(Route::View(View::Templates));
+        let widest = if templates { WIDEST_TEMPLATE } else { WIDEST };
+        let width = (window.viewport_size().width - px(2.0 * PADDING)).min(px(widest));
+        let index = if templates { 0.0 } else { INDEX + GUTTER };
+        let stage = width - px(index);
         self.catalog.update(cx, |catalog, _| catalog.fit(stage));
         page.child(
             div()
@@ -359,7 +364,7 @@ impl Render for Gallery {
                         .flex_1()
                         .min_h_0()
                         .gap(px(GUTTER))
-                        .child(self.index(cx))
+                        .when(!templates, |row| row.child(self.index(cx)))
                         .child(div().flex_none().w(stage).h_full().map(|stage| match view {
                             Some(view) => stage.child(view),
                             None => stage.child(self.catalog.clone()),

@@ -109,8 +109,7 @@ impl Dialog {
         self
     }
 
-    /// The width in pixels of the space in the middle of the window that the dialog may fill, from
-    /// the left. The default is 340. It shrinks to fit the window.
+    /// The width in pixels, 340 by default. It shrinks to fit the window.
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
         self
@@ -247,7 +246,7 @@ impl RenderOnce for Dialog {
         let has_content = self.message.is_some() || !self.children.is_empty();
         let message = self.message.clone().map(Paragraph::new);
         let core = div()
-            .max_w(width)
+            .w(width)
             .min_w_0()
             .border(px(1.0))
             .border_color(accent)

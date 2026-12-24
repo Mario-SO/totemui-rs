@@ -2,9 +2,6 @@
 //!
 //! `docs/ARCHITECTURE.md` says when to reach for each module.
 
-// Every module serves several components, some of which are not ported yet.
-#![allow(dead_code)]
-
 pub(crate) mod art;
 pub(crate) mod control;
 pub(crate) mod editor;

@@ -3,8 +3,8 @@
 use std::ops::Range;
 
 use gpui::{
-    App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId, Hsla, InspectorElementId,
-    LayoutId, Pixels, ShapedLine, SharedString, Style, TextStyle, Window, point, px, size,
+    App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, LayoutId,
+    Pixels, ShapedLine, SharedString, Style, TextStyle, Window, point, px, size,
 };
 
 use crate::internal::text::{TRACKING, paint_line, shape_in, tracked_width};
@@ -16,7 +16,6 @@ use crate::internal::text::{TRACKING, paint_line, shape_in, tracked_width};
 pub(crate) struct Paragraph {
     text: SharedString,
     tracking: f32,
-    color: Option<Hsla>,
 }
 
 impl Paragraph {
@@ -24,17 +23,11 @@ impl Paragraph {
         Self {
             text: text.into(),
             tracking: TRACKING,
-            color: None,
         }
     }
 
     pub(crate) fn tracking(mut self, tracking: f32) -> Self {
         self.tracking = tracking;
-        self
-    }
-
-    pub(crate) fn color(mut self, color: Hsla) -> Self {
-        self.color = Some(color);
         self
     }
 }
@@ -182,7 +175,7 @@ impl Element for Paragraph {
         window: &mut Window,
         _: &mut App,
     ) {
-        let color = self.color.unwrap_or_else(|| window.text_style().color);
+        let color = window.text_style().color;
         let line_height = window.line_height();
         for (index, line) in lines.iter().enumerate() {
             let origin = bounds.origin + point(px(0.0), line_height * index as f32);

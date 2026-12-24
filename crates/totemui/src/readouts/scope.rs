@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Bounds, Context, Div, ElementId, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, Subscription, Window, canvas, div, prelude::FluentBuilder, px,
+    Styled, Subscription, Window, canvas, div, px,
 };
 
 use crate::clock::{Channel, Clock, Fps};

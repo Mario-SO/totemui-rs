@@ -138,3 +138,14 @@ fn fits_the_window(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(cx.debug_bounds("tall").unwrap().top() < top);
 }
+
+#[gpui::test]
+fn is_as_wide_as_it_says(cx: &mut TestAppContext) {
+    let cx = mount(cx, |_, _| {
+        let ruler = div().debug_selector(|| "ruler".into()).w_full().h(px(1.0));
+        Dialog::new("short", "SHORT", true).child(ruler)
+    });
+    // The border and the padding.
+    let ruler = cx.debug_bounds("ruler").unwrap();
+    assert_eq!(ruler.size.width, px(340.0 - 2.0 - 20.0));
+}

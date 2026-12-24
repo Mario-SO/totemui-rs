@@ -182,37 +182,30 @@ pub(crate) fn drawing(
 pub(crate) struct Glyph {
     art: &'static Art,
     color: Option<Hsla>,
-    turn: Turn,
 }
 
 impl Glyph {
     /// Draw `art` in the surrounding text color.
     pub(crate) fn new(art: &'static Art) -> Self {
-        Self {
-            art,
-            color: None,
-            turn: Turn::None,
-        }
+        Self { art, color: None }
     }
 
     pub(crate) fn color(mut self, color: Hsla) -> Self {
         self.color = Some(color);
         self
     }
-
-    pub(crate) fn turn(mut self, turn: Turn) -> Self {
-        self.turn = turn;
-        self
-    }
 }
 
 impl RenderOnce for Glyph {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let (width, height) = self.turn.size(self.art);
-        drawing(width as f32, height as f32, move |pen, _| {
-            let color = self.color.unwrap_or_else(|| pen.window.text_style().color);
-            pen.art(0.0, 0.0, self.art, self.turn, color);
-        })
+        drawing(
+            self.art.width() as f32,
+            self.art.height() as f32,
+            move |pen, _| {
+                let color = self.color.unwrap_or_else(|| pen.window.text_style().color);
+                pen.art(0.0, 0.0, self.art, Turn::None, color);
+            },
+        )
     }
 }
 
