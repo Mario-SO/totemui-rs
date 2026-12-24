@@ -21,6 +21,7 @@ mod dropdown;
 mod encoder;
 mod envelope;
 mod fader;
+mod globe;
 mod log;
 mod option_row;
 mod panel;

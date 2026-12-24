@@ -126,6 +126,28 @@ impl From<(f64, f64)> for Point {
     }
 }
 
+/// A place on Earth, in degrees.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LatLon {
+    /// North of the equator.
+    pub lat: f64,
+    /// East of Greenwich.
+    pub lon: f64,
+}
+
+impl LatLon {
+    /// The place at `lat`, `lon`.
+    pub const fn new(lat: f64, lon: f64) -> Self {
+        Self { lat, lon }
+    }
+}
+
+impl From<(f64, f64)> for LatLon {
+    fn from((lat, lon): (f64, f64)) -> Self {
+        Self { lat, lon }
+    }
+}
+
 /// The bounds of one axis, and the step its values land on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AxisRange {

@@ -1,23 +1,23 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Div, ElementId, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, Subscription, Window, canvas, div, px,
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 
-use crate::clock::{Channel, Clock, Fps};
-use crate::internal::control::{Control, claim_activation, ring};
+use crate::clock::Clock;
+use crate::internal::control::ring;
 use crate::internal::frame::{Regions, Shell};
+use crate::internal::motion::{Motion, sight};
 use crate::internal::number;
 use crate::internal::part::Part;
 use crate::internal::pixels::{Pen, drawing};
 use crate::internal::position::{PAD_RANGE, PLOT_SIZE, Pixel, project};
 use crate::internal::range::{expect, pixels};
 use crate::internal::state::{Handler, key};
-use crate::internal::text::Text;
+use crate::internal::target::Target;
 use crate::internal::trace::round;
-use crate::readouts::{Blip, BlipKind, Grid, GridOm, GridSystem, Label};
+use crate::readouts::{BlipKind, Grid, GridOm, GridSystem, Label};
 use crate::theme::Theme;
 use crate::types::{Point, Tone};
 
@@ -67,11 +67,6 @@ impl ScopeBlip {
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
-    }
-
-    fn name(&self) -> &SharedString {
-        let named = self.label.as_ref().or(self.tag.as_ref());
-        named.unwrap_or(&self.id)
     }
 }
 
@@ -286,52 +281,11 @@ impl Scope {
     }
 }
 
-/// The turning sweep. It listens to a clock only while there is something to see.
-struct Motion {
-    clock: Clock,
-    angle: f64,
-    turning: bool,
-    /// Whether any of the plot was in view when it was last drawn.
-    visible: bool,
-    ticking: Option<Subscription>,
-}
-
 /// Degrees in a millisecond, for a turn of six seconds.
 const SPEED: f64 = 0.06;
 
-impl Motion {
-    fn follow(&mut self, clock: Option<&Clock>, turning: bool, cx: &mut Context<Self>) {
-        if let Some(clock) = clock
-            && clock.entity() != self.clock.entity()
-        {
-            self.clock = clock.clone();
-            self.ticking = None;
-        }
-        self.turning = turning;
-        self.sync(cx);
-    }
-
-    fn see(&mut self, visible: bool, cx: &mut Context<Self>) {
-        self.visible = visible;
-        self.sync(cx);
-    }
-
-    fn sync(&mut self, cx: &mut Context<Self>) {
-        if !(self.turning && self.visible) {
-            self.ticking = None;
-        } else if self.ticking.is_none() {
-            let motion = cx.weak_entity();
-            let clock = self.clock.clone();
-            self.ticking = Some(clock.subscribe(Channel::Motion, cx, move |ms, cx| {
-                motion
-                    .update(cx, |motion, cx| {
-                        motion.angle = (motion.angle + ms * SPEED) % 360.0;
-                        cx.notify();
-                    })
-                    .ok();
-            }));
-        }
-    }
+fn turn(angle: &mut f64, ms: f64) {
+    *angle = (*angle + ms * SPEED) % 360.0;
 }
 
 /// Visit the cells of a line from the center out to the rim, on a plot of `side` cells.
@@ -377,11 +331,6 @@ fn draw_sweep(pen: &mut Pen, angle: f64, side: f32, theme: &Theme) {
     });
 }
 
-/// The top of a tag, relative to its contact. A tag stays inside the plot.
-fn tag_top(y: i32, side: i32) -> i32 {
-    (side - 16 - y).min(-8).max(1 - y)
-}
-
 impl ScopeReading {
     fn describe(&self, tags: bool) -> String {
         let scope = match self.sweep {
@@ -403,52 +352,6 @@ impl ScopeReading {
     }
 }
 
-/// The box around a contact, for the pointer to hit.
-const TARGET: f32 = 17.0;
-
-/// Center something of `size` pixels on a contact's pixel, rounding toward it.
-fn centered(at: i32, size: f32) -> f32 {
-    at as f32 + (1.0 - size / 2.0).floor()
-}
-
-fn button(
-    id: &ElementId,
-    blip: &ScopeBlip,
-    selected: bool,
-    on_change: Handler<SharedString>,
-    window: &mut Window,
-    cx: &mut App,
-) -> Stateful<Div> {
-    let theme = Theme::of(cx);
-    let control = Control::new(
-        &(key(id, "blip"), blip.id.clone()).into(),
-        false,
-        window,
-        cx,
-    );
-    let outline = if control.focus_visible(window) {
-        Some(theme.blue)
-    } else if selected {
-        Some(theme.pink)
-    } else if control.hovered() {
-        Some(theme.muted)
-    } else {
-        None
-    };
-    let target = div()
-        .relative()
-        .size(px(TARGET))
-        .children(outline.map(|color| ring(color).inset(px(-1.0))));
-    let id = blip.id.clone();
-    control
-        .attach(target, cx)
-        .role(Role::Button)
-        .aria_label(format!("Select {}", blip.name()))
-        .aria_toggled(selected.into())
-        .on_key_down(claim_activation)
-        .on_click(move |_, window, cx| on_change(&id, window, cx))
-}
-
 impl Regions for Scope {
     type Reading = ScopeReading;
 
@@ -464,23 +367,15 @@ impl RenderOnce for Scope {
         let plot = ScopePlot { size: side };
         let turning =
             self.sweep == ScopeSweep::Scanning && self.angle.is_none() && !cx.reduce_motion();
-        let motion = window.use_keyed_state(key(&self.id, "sweep"), cx, |_, cx| Motion {
-            clock: self
-                .clock
-                .clone()
-                .unwrap_or_else(|| Clock::new(Fps::default(), cx)),
-            angle: 0.0,
-            turning,
-            visible: false,
-            ticking: None,
+        let clock = self.clock.as_ref();
+        let motion = window.use_keyed_state(key(&self.id, "sweep"), cx, |_, cx| {
+            Motion::new(0.0, turn, clock, cx)
         });
-        motion.update(cx, |motion, cx| {
-            motion.follow(self.clock.as_ref(), turning, cx);
-        });
+        motion.update(cx, |motion, cx| motion.follow(clock, turning, cx));
         let reading = ScopeReading {
             angle: self.angle.unwrap_or(match self.sweep {
                 ScopeSweep::Still => 45.0,
-                ScopeSweep::Scanning | ScopeSweep::Off => motion.read(cx).angle,
+                ScopeSweep::Scanning | ScopeSweep::Off => motion.read(cx).value,
             }),
             blips: self.blips,
             sweep: self.sweep,
@@ -512,56 +407,20 @@ impl RenderOnce for Scope {
         });
         let mut contacts = Vec::new();
         for blip in reading.blips.iter() {
-            let Pixel { x, y } = plot.pixel(blip.point);
-            let tone = blip.tone.unwrap_or(blip.kind.default_tone());
-            let tag = blip.tag.clone().filter(|_| om.tags).map(|tag| {
-                let text = Text::new(tag).color(theme.ink);
-                let left = x as f32 > side / 2.0;
-                let tag = div()
-                    .absolute()
-                    .top(px((y + tag_top(y, side as i32)) as f32))
-                    .h(px(15.0))
-                    .px(px(2.0))
-                    .bg(theme.tone(tone));
-                if left {
-                    tag.right(px(side - (x - 7) as f32))
-                } else {
-                    tag.left(px((x + 8) as f32))
-                }
-                .child(text)
-            });
-            let (width, height) = blip.kind.size();
-            let mark = div()
-                .absolute()
-                .left(px(centered(x, width)))
-                .top(px(centered(y, height)))
-                .child(Blip::new(blip.kind).tone(tone));
-            let target = self.on_change.clone().map(|on_change| {
-                let selected = reading.selected.as_ref() == Some(&blip.id);
-                let button = button(&self.id, blip, selected, on_change, window, cx);
-                button
-                    .absolute()
-                    .left(px(centered(x, TARGET)))
-                    .top(px(centered(y, TARGET)))
-            });
-            contacts.push(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .children(tag)
-                    .child(mark)
-                    .children(target),
-            );
+            let target = Target {
+                id: &blip.id,
+                kind: blip.kind,
+                tone: blip.tone,
+                tag: blip.tag.as_ref(),
+                label: blip.label.as_ref(),
+                at: plot.pixel(blip.point),
+                plot: (side, side),
+                tagged: om.tags,
+                selected: reading.selected.as_ref() == Some(&blip.id),
+            };
+            contacts.push(target.render(&self.id, self.on_change.clone(), window, cx));
         }
 
-        let sight = canvas(
-            |_, _, _| (),
-            move |bounds: Bounds<Pixels>, (), window, cx| {
-                let shown = bounds.intersect(&window.content_mask().bounds);
-                let visible = shown.size.width > px(0.0) && shown.size.height > px(0.0);
-                motion.update(cx, |motion, cx| motion.see(visible, cx));
-            },
-        );
         let layer = || div().absolute().inset_0();
         let role = if self.on_change.is_some() {
             Role::Group
@@ -577,7 +436,7 @@ impl RenderOnce for Scope {
             .size(px(side))
             .overflow_hidden()
             .bg(theme.ink)
-            .child(sight.absolute().inset_0())
+            .child(sight(motion))
             .children(grid.map(|grid| layer().child(grid)))
             .children(sweep.map(|sweep| sweep.absolute().inset_0()))
             .children(overlay.map(|overlay| layer().child(overlay)))
@@ -615,22 +474,6 @@ mod tests {
         assert_eq!(cells(90.0, 64.0).last(), Some(&(59, 32)));
         assert_eq!(cells(180.0, 64.0).last(), Some(&(32, 59)));
         assert_eq!(cells(-90.0, 64.0).last(), Some(&(5, 32)));
-    }
-
-    #[test]
-    fn tags_stay_inside_the_plot() {
-        assert_eq!(tag_top(64, 128), -8);
-        assert_eq!(tag_top(2, 128), -1);
-        assert_eq!(tag_top(126, 128), -14);
-    }
-
-    #[test]
-    fn marks_of_any_size_sit_on_whole_pixels() {
-        assert_eq!(centered(40, 1.0), 40.0);
-        assert_eq!(centered(40, 3.0), 39.0);
-        assert_eq!(centered(40, 7.0), 37.0);
-        assert_eq!(centered(40, 10.0), 36.0);
-        assert_eq!(centered(40, 17.0), 32.0);
     }
 
     #[test]

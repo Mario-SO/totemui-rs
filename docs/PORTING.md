@@ -60,8 +60,13 @@ The React package is the source of truth: [totemui-react](https://github.com/Mar
 | The `<table>` in a `Heatmap`, and the `title` of a cell | Table roles and a tooltip. Both need an `.id(…)`, like every description of a readout |
 | `mix-blend-mode: difference` under the playhead of a `StepGrid` | GPUI has no blend modes. The library works out the color of each pixel |
 | `--tt-waveform`, `--tt-spectrum` | `.tone(…)` |
-| A mark centered on a contact of a `Scope`, a slot on its place around a `WheelSelector`, or an icon in an `EventLanes` row | The same, rounded to a whole pixel where CSS leaves half of one |
+| A mark centered on a contact of a `Scope` or a `Globe`, a code on the dial of a `Globe`, a slot on its place around a `WheelSelector`, or an icon in an `EventLanes` row | The same, rounded to a whole pixel where CSS leaves half of one |
 | The clock a `Scope` turns by | `.clock(&clock)`. Without it the scope runs one of its own at 15 frames a second |
+| `region` and `selected` of a `Globe` | `.region(Some("BRA"))`, `.selected(Some("mad"))`. Without `.on_region_change(…)` it keeps the region that people pick |
+| `lat` and `lon` of a `GlobeBlip`, and the ends of a route | `GlobeBlip::new("mad", (40.4, -3.7))`, `GlobeRoute::new("mad", (0.0, 0.0))` |
+| `countries` | `COUNTRIES` |
+| The clock a `Globe` turns by | `.clock(&clock)`, as for a `Scope` |
+| `src/lib/internal/world.ts` and `countries.ts` | `internal/world.rs` and `countries.rs`, the same data. Copy it again when it changes there |
 | Scrollbars | None. GPUI does not draw them; the wheel, the trackpad and the keyboard scroll |
 | `touch-action`, pointer capture | GPUI delivers a drag to the control it started on until the button comes up |
 | `<dialog>` and `showModal()` | `Dialog` draws its own layer over the window, keeps Tab inside it, and returns focus. GPUI 0.3 cannot tell assistive technology that it is modal |
@@ -141,6 +146,7 @@ Two more things follow from GPUI:
 | ✅ | `IdeaWheel` | `wheel` | `src/lib/readouts/IdeaWheel.tsx` | [`idea_wheel.rs`](../crates/totemui/src/readouts/idea_wheel.rs) |
 | ✅ | `FaceKeys` | `face` | `src/lib/readouts/FaceKeys.tsx` | [`face_keys.rs`](../crates/totemui/src/readouts/face_keys.rs) |
 | ✅ | `Scope` | `scope` | `src/lib/readouts/Scope.tsx` | [`scope.rs`](../crates/totemui/src/readouts/scope.rs) |
+| ✅ | `Globe` | `globe` | `src/lib/readouts/Globe.tsx` | [`globe.rs`](../crates/totemui/src/readouts/globe.rs) |
 | ✅ | `DataTag` | `dtag` | `src/lib/readouts/DataTag.tsx` | [`data_tag.rs`](../crates/totemui/src/readouts/data_tag.rs) |
 | ✅ | `Blip` | `blip` | `src/lib/readouts/Blip.tsx` | [`blip.rs`](../crates/totemui/src/readouts/blip.rs) |
 | ✅ | `Controls` | `ctrl` | `src/lib/readouts/Controls.tsx` | [`controls.rs`](../crates/totemui/src/readouts/controls.rs) |

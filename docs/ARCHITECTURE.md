@@ -5,6 +5,7 @@ crates/totemui      the library, which depends on gpui and, to find letters and 
   src/lib.rs        exports, and init(cx)
   src/theme.rs      the tokens everything is drawn from
   src/types.rs      types that several components share
+  src/countries.rs  the countries a globe knows; generated
   src/clock.rs      the shared clock
   src/bindings.rs   keyboard shortcuts
   src/parallax/     ParallaxContext and Layer
@@ -57,11 +58,13 @@ Departure Mono is 7 pixels wide per glyph at size 11, and the design puts 1 pixe
 | `art` | Draw a piece of pixel art shared by components |
 | `choice` | Move among several choices with the keyboard |
 | `control` | Give a control focus, hover, press and disabled states, a focus ring, and keys for activation |
+| `dial` | Turn through countries around a globe |
 | `editor` | Let people edit a line of text: caret, selection, clipboard, undo and input methods |
 | `frame` | Lay out regions, and announce a readout |
 | `gesture` | Edit a value by a gesture that commits once. `Travel` handles fine dragging |
 | `keycap` | Draw a key |
 | `levels` | Classify levels |
+| `motion` | Move something by a clock, only while it is in view |
 | `number` | Print numbers as the original does, and round off floating point error |
 | `paragraph` | Show text over several lines |
 | `part` | Declare the optional parts of a component |
@@ -70,11 +73,14 @@ Departure Mono is 7 pixels wide per glyph at size 11, and the design puts 1 pixe
 | `position` | Place a point on a pad's axes |
 | `range` | Clamp and step a value, and convert it to a place on a travel |
 | `scope` | Pass a value to everything inside an element, like a React context |
+| `sphere` | Project places on Earth to a globe or a flat map, and back |
 | `state` | Bind a value, key state to a component, and notice when focus leaves |
+| `target` | Draw a blip with its tag on a plot, as a button if it can be picked |
 | `text` | Show one line of text, or shape one to draw with a pen |
 | `timeline` | Place times on an axis |
 | `trace` | Plot samples |
 | `wheel` | Edit a value by scrolling, in steps |
+| `world` | The land and borders behind `sphere`; generated |
 
 ## Time
 
