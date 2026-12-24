@@ -8,14 +8,18 @@ license.workspace = true
 publish = false
 
 [features]
-default = ["screenshot"]
+default = ["screenshot", "sound"]
 # Render a view to a file without a window. This pulls in GPUI's test platform.
 screenshot = ["dep:image", "gpui/test-support", "gpui_platform/test-support"]
+# Let the synth template play through the speakers. On Linux this links to ALSA.
+sound = ["dep:cpal", "dep:rtrb"]
 
 [dependencies]
+cpal = { workspace = true, optional = true }
 gpui.workspace = true
 gpui_platform.workspace = true
 image = { workspace = true, optional = true }
+rtrb = { workspace = true, optional = true }
 totemui.workspace = true
 
 [dev-dependencies]

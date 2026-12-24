@@ -88,10 +88,11 @@ Coming from React? [Porting](docs/PORTING.md) maps every idea to its Rust counte
 cargo gallery                      # the landing page
 cargo gallery catalog              # the catalog
 cargo gallery fader                # the catalog, at one component
+cargo gallery template/synth       # one of the templates; add /source to read it
 cargo shot fader fader.png --om    # draw a component to a file, with every part on
 ```
 
-Building needs the latest stable Rust. On Linux, install the [libraries GPUI needs](https://gpui.rs/docs/platforms/linux/) first. Drawing to a file works on macOS and Linux.
+Building needs the latest stable Rust. On Linux, install the [libraries GPUI needs](https://gpui.rs/docs/platforms/linux/) first, and `libasound2-dev` (ALSA) for the sound of the synth template. `--no-default-features` builds the gallery without sound. Drawing to a file works on macOS and Linux.
 
 ## Contributing
 

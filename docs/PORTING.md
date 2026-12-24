@@ -83,8 +83,6 @@ Two more things follow from GPUI:
 
 ## Checklist
 
-An unfinished view is a file with nothing but a comment. The gallery shows NOT PORTED YET in its place.
-
 ### Signals
 
 | | Component | Gallery id | Source | Port |
@@ -174,7 +172,7 @@ An unfinished view is a file with nothing but a comment. The gallery shows NOT P
 | ✅ | Instrument | `src/demo/instrument/` | [`instrument/`](../crates/gallery/src/views/instrument) |
 | ✅ | Consoles | `src/demo/landing/consoles/` | [`consoles/`](../crates/gallery/src/views/consoles) |
 | ✅ | Parallax | `src/demo/ParallaxTrial.tsx` | [`parallax.rs`](../crates/gallery/src/views/parallax.rs) |
-| ⬜ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
+| ✅ | Templates | `src/demo/templates/` | [`templates/`](../crates/gallery/src/views/templates) |
 
 The views differ from the demo in these ways:
 
@@ -189,3 +187,6 @@ The views differ from the demo in these ways:
 - The landing panel always has the layout that the demo has in a wide window. The demo rearranges it below 730 pixels, but it still fits at 720, the narrowest that the gallery's window gets.
 - What moves by itself on the landing page and the consoles stops while it is scrolled out of view, and where motion is reduced. The landing panel then starts paused, and still plays when asked to.
 - `cargo gallery consoles` shows the consoles on a page of their own. The demo only has them on the landing page.
+- The templates have a SOURCE view for the CODE view, with the Rust files instead. `cargo gallery template/launch` opens one template, and `cargo gallery template/launch/source` its source.
+- The shortcuts of the monitor and the keys of the synth work while focus is in the template or nowhere, because GPUI sends keys to what has focus. Picking a template with the mouse takes focus off its tab.
+- The synth makes its sound in Rust ([`dsp.rs`](../crates/gallery/src/views/templates/synth/dsp.rs)) in place of the Web Audio graph. Its level is within a few percent of what Chromium makes of the same notes. Without an audio device, or without the `sound` feature, it plays in silence.

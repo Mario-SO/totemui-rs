@@ -27,7 +27,9 @@ Usage: gallery [NAME]
        gallery --screenshot NAME OUT.png [--om] [--width PIXELS] [--height PIXELS]
 
 NAME is a view (home, catalog, recipes, instrument, consoles, parallax, templates) or the id of a
-specimen, such as fader. --om turns every optional part of a specimen on. --height is for views.";
+specimen, such as fader. --om turns every optional part of a specimen on. --height is for views.
+template/monitor, template/synth, template/agent and template/launch open one of the templates, and
+/source after one opens its source.";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

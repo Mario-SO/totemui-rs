@@ -30,13 +30,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # From https://gpui.rs/docs/platforms/linux/
+      # From https://gpui.rs/docs/platforms/linux/, and ALSA for the synth in the gallery.
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes build-essential pkg-config libfontconfig-dev \
-            libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1
+            libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 \
+            libasound2-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
 

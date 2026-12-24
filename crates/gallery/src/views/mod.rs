@@ -1,7 +1,6 @@
 //! The views besides the catalog show components at work together.
 
-use gpui::{AnyView, App, AppContext, Context, Entity, IntoElement, Render, Window};
-use totemui::{Label, Tone};
+use gpui::{AnyView, App, AppContext, Entity};
 
 use crate::shared::Shared;
 
@@ -19,6 +18,7 @@ mod templates;
 pub use catalog::Catalog;
 #[cfg(feature = "screenshot")]
 pub use catalog::block;
+pub use templates::Page;
 
 /// A composition with a page of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,22 +94,7 @@ impl View {
             Self::Board => cx.new(|_| instrument::Board::new()).into(),
             Self::Consoles => cx.new(|cx| consoles::Consoles::new(shared, cx)).into(),
             Self::Parallax => cx.new(|cx| parallax::Parallax::new(shared, cx)).into(),
-            Self::Templates => cx.new(|cx| templates::Templates::new(shared, cx)).into(),
+            Self::Templates => Page::default().build(&shared, cx),
         }
-    }
-}
-
-/// Stands in for a view that is not ported yet.
-pub struct Pending;
-
-impl Pending {
-    pub fn new(_: Entity<Shared>, _: &mut Context<Self>) -> Self {
-        Self
-    }
-}
-
-impl Render for Pending {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        Label::new("NOT PORTED YET").tone(Tone::Muted)
     }
 }

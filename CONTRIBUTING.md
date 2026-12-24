@@ -1,6 +1,6 @@
 # Contributing
 
-You need the latest stable Rust, and on Linux the [libraries GPUI needs](https://gpui.rs/docs/platforms/linux/).
+You need the latest stable Rust, and on Linux the [libraries GPUI needs](https://gpui.rs/docs/platforms/linux/) and `libasound2-dev`, which the gallery plays sound with.
 
 ```sh
 cargo fmt --all
@@ -44,7 +44,7 @@ The React package is the source of truth for behavior, sizes and names. This tak
    Then use it in the window with `cargo gallery step`. Look at hover, press, keyboard focus and disabled.
 7. **Tick it off** in the [checklist](docs/PORTING.md#checklist), and add it to the [changelog](CHANGELOG.md). Note any difference from the original in `docs/PORTING.md`.
 
-A view works the same way: replace the stub in `crates/gallery/src/views/`, and take the clock and the common values from `Shared`.
+A view works the same way: it lives in `crates/gallery/src/views/`, and takes the clock and the common values from `Shared`. The templates in `views/templates/` are there to be copied, so they use nothing of the gallery.
 
 ## Style
 

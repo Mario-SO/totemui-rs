@@ -10,7 +10,7 @@ use totemui::{Button, Fps, Label, Marker, MarkerShape, Theme, Tone};
 use crate::chrome::motion_picker;
 use crate::registry::{ENTRIES, Entry, Stream};
 use crate::shared::Shared;
-use crate::views::{Catalog, View};
+use crate::views::{Catalog, Page, View};
 
 /// What the window shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,6 +18,8 @@ pub enum Route {
     /// The catalog, scrolled to a specimen.
     Catalog(&'static str),
     View(View),
+    /// The templates, with one of them open.
+    Template(Page),
 }
 
 impl Default for Route {
@@ -36,6 +38,7 @@ impl Route {
         }
         View::parse(name)
             .map(Self::View)
+            .or_else(|| Page::parse(name).map(Self::Template))
             .or_else(|| Entry::find(name).map(|entry| Self::Catalog(entry.id)))
     }
 }
@@ -103,6 +106,7 @@ impl Gallery {
                 None
             }
             Route::View(view) => Some(view.build(self.shared.clone(), cx)),
+            Route::Template(page) => Some(page.build(&self.shared, cx)),
         };
         cx.notify();
     }
@@ -113,7 +117,7 @@ impl Gallery {
             shared.reset(None, cx);
         });
         self.catalog.update(cx, |catalog, cx| catalog.reset(cx));
-        if let Route::View(_) = self.route {
+        if let Route::View(_) | Route::Template(_) = self.route {
             self.go(self.route, window, cx);
         }
     }
@@ -175,6 +179,7 @@ impl Gallery {
     fn is_current(&self, route: Route) -> bool {
         match (self.route, route) {
             (Route::Catalog(_), Route::Catalog(_)) => true,
+            (Route::Template(_), there) => there == Route::View(View::Templates),
             (here, there) => here == there,
         }
     }
@@ -256,7 +261,10 @@ impl Gallery {
         route: Route,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let current = self.route == route;
+        let current = match route {
+            Route::Catalog(_) => self.route == route,
+            _ => self.is_current(route),
+        };
         let (name_tone, code_tone) = if current {
             (Tone::Blue, Tone::Muted)
         } else {

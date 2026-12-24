@@ -11,4 +11,6 @@ All notable changes to totemui are recorded here. Versions follow [Semantic Vers
 - Helpers: `Clock`, `ParallaxContext`, `Layer`, `Bindings`, `Theme` and `ThemeScope`.
 - `Button::aria_label` and `Button::aria_pressed`.
 - `Panel::fill`, `PanelTitleStyle::Bar`, `Chip::min_width`, `Status::min_width`, `EventLanes::label_width` and `TriggerPad::width`.
+- `Label::wrap`, `Value::scale` and `TextInput::on_submit`.
 - The gallery, a catalog of every component as a native app. It opens on a landing page with an instrument panel and three consoles.
+- Four templates in the gallery to copy: a service monitor, a synth with real sound, a coding agent and a launch control.
