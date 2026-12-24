@@ -340,7 +340,7 @@ impl Picker {
 }
 
 /// What a key types, if it is one letter.
-fn letter(event: &KeyDownEvent) -> Option<&str> {
+pub(crate) fn letter(event: &KeyDownEvent) -> Option<&str> {
     let stroke = &event.keystroke;
     let typed = stroke.key_char.as_deref().unwrap_or(&stroke.key);
     let is_letter = typed.chars().count() == 1 && !typed.contains(char::is_control);

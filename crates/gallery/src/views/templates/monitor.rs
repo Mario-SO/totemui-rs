@@ -9,9 +9,10 @@ use gpui::{
 use totemui::{
     Alert, Binding, Bindings, Button, ButtonOm, Chart, ChartOm, ChartSeries, Clock, ColumnAlign,
     Command, CommandMenu, Dialog, DialogTone, Dropdown, DropdownOm, DropdownOption, Face, Fader,
-    FaderOm, Heatmap, HeatmapOm, HeatmapRow, Label, LampState, Live, LiveState, Log, LogEntry,
-    LogLevel, Part, Plot, Scale, StateLamp, StateLampOm, Stepper, StepperOm, Switch, SwitchOm,
-    TabItem, Table, TableColumn, TableOm, TableRow, Tabs, Tone, Tree, TreeNode, Value, ValueOm,
+    FaderOm, Globe, GlobeBlip, GlobeOm, GlobeRoute, Heatmap, HeatmapOm, HeatmapRow, Label,
+    LampState, Live, LiveState, Log, LogEntry, LogLevel, Part, Plot, Scale, StateLamp, StateLampOm,
+    Stepper, StepperOm, Switch, SwitchOm, TabItem, Table, TableColumn, TableOm, TableRow, Tabs,
+    Tone, Tree, TreeNode, Value, ValueOm,
 };
 
 use super::layout::{FRAME, GAP, WIDE, bar, panel, panels, row, screen, stack, ticker};
@@ -22,11 +23,25 @@ const GROUPS: [(&str, &[&str]); 3] = [
     ("DATA", &["POSTGRES", "CACHE"]),
 ];
 const DAYS: [&str; 7] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-const VIEWS: [(&str, &str); 3] = [
+const VIEWS: [(&str, &str); 4] = [
     ("overview", "OVERVIEW"),
+    ("map", "MAP"),
     ("hosts", "HOSTS"),
     ("rules", "RULES"),
 ];
+
+/// An edge, its city and place, the country, and how many milliseconds it is from [`HOME`].
+type Edge = (&'static str, &'static str, (f64, f64), &'static str, u32);
+
+/// Where requests come in.
+const EDGES: [Edge; 5] = [
+    ("SFO", "San Francisco", (37.8, -122.4), "USA", 138),
+    ("GRU", "São Paulo", (-23.5, -46.6), "BRA", 184),
+    ("FRA", "Frankfurt", (50.1, 8.7), "DEU", 24),
+    ("BOM", "Mumbai", (19.1, 72.9), "IND", 126),
+    ("NRT", "Tokyo", (35.8, 140.4), "JPN", 211),
+];
+const HOME: (&str, &str, (f64, f64)) = ("DUB", "Dublin", (53.3, -6.3));
 
 /// How many seconds of history there are.
 const POINTS: usize = 60;
@@ -173,6 +188,8 @@ pub struct Monitor {
     selected: &'static str,
     expanded: Vec<SharedString>,
     view: SharedString,
+    /// The country of the edge that is picked.
+    region: SharedString,
     /// The sample that both charts read out.
     cursor: Option<usize>,
     limit: f64,
@@ -208,6 +225,7 @@ impl Monitor {
             selected: "API",
             expanded: GROUPS.map(|(group, _)| group.into()).into(),
             view: "overview".into(),
+            region: "BRA".into(),
             cursor: None,
             limit: 85.0,
             minutes: 5.0,
@@ -418,6 +436,7 @@ impl Monitor {
             if id == "hosts" { tab.count(4) } else { tab }
         });
         let view = match self.view.as_ref() {
+            "map" => self.map(width, cx).into_any_element(),
             "hosts" => self.hosts().into_any_element(),
             "rules" => self.rules(cx).into_any_element(),
             _ => self.overview(width, cx).into_any_element(),
@@ -482,6 +501,56 @@ impl Monitor {
                     .overflow_x_scroll()
                     .child(heatmap),
             )
+    }
+
+    /// Where the edges are, and how far away.
+    fn map(&self, width: f32, cx: &mut Context<Self>) -> impl IntoElement {
+        // The globe and the table share a region.
+        let pick =
+            |monitor: &mut Self, region: &SharedString, _: &mut Window, cx: &mut Context<Self>| {
+                monitor.region = region.clone();
+                cx.notify();
+            };
+        let (home, city, place) = HOME;
+        let home = GlobeBlip::new(home, place)
+            .tag(home)
+            .label(city)
+            .tone(Tone::Pink);
+        let edges =
+            EDGES.map(|(edge, city, place, ..)| GlobeBlip::new(edge, place).tag(edge).label(city));
+        let blips: Vec<GlobeBlip> = [home].into_iter().chain(edges).collect();
+        let globe = Globe::new("edges")
+            .label("Edge locations")
+            .size((width.min(900.0) - 100.0).clamp(160.0, 400.0))
+            .height(270.0)
+            .drag(true)
+            .region(Some(&self.region))
+            .on_region_change(cx.listener(pick))
+            .regions(EDGES.map(|(.., region, _)| region))
+            .blips(blips)
+            .routes(EDGES.map(|(edge, ..)| GlobeRoute::new(HOME.0, edge)))
+            .om(GlobeOm::new().dial(true).pin(false));
+        let columns = [
+            TableColumn::new("edge", "EDGE"),
+            TableColumn::new("city", "CITY"),
+            TableColumn::new("latency", "MS").align(ColumnAlign::End),
+        ];
+        let rows = EDGES.map(|(edge, city, _, region, latency)| {
+            TableRow::new(region)
+                .cell("edge", edge)
+                .cell("city", city.to_uppercase())
+                .cell("latency", latency)
+        });
+        let table = Table::new("latencies", "Edges", columns, rows)
+            .selected(Some(&self.region))
+            .on_change(cx.listener(pick));
+        row().gap(px(32.0)).child(globe).child(
+            div()
+                .id("latencies")
+                .max_w_full()
+                .overflow_x_scroll()
+                .child(table),
+        )
     }
 
     fn hosts(&self) -> impl IntoElement {

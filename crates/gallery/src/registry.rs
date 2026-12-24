@@ -112,6 +112,7 @@ pub static ENTRIES: &[Entry] = &[
     entry::<specimen::IdeaWheelSpecimen>("wheel", "IdeaWheel", Readouts, One),
     entry::<specimen::FaceKeysSpecimen>("face", "FaceKeys", Readouts, Two),
     entry::<specimen::ScopeSpecimen>("scope", "Scope", Readouts, One),
+    entry::<specimen::GlobeSpecimen>("globe", "Globe", Readouts, Two),
     entry::<specimen::DataTagSpecimen>("dtag", "DataTag", Readouts, One),
     entry::<specimen::BlipSpecimen>("blip", "Blip", Readouts, One),
     entry::<specimen::ControlsSpecimen>("ctrl", "Controls", Readouts, Full),
@@ -143,7 +144,7 @@ mod tests {
     #[test]
     fn lists_every_component_once() {
         assert_eq!(Entry::of(Signals).count(), 21);
-        assert_eq!(Entry::of(Readouts).count(), 39);
+        assert_eq!(Entry::of(Readouts).count(), 40);
         assert_eq!(Entry::of(Helpers).count(), 3);
         let ids: HashSet<_> = ENTRIES.iter().map(|entry| entry.id).collect();
         assert_eq!(ids.len(), ENTRIES.len());

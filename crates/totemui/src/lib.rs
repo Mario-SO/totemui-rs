@@ -42,6 +42,7 @@
 
 mod bindings;
 mod clock;
+mod countries;
 mod internal;
 mod parallax;
 mod readouts;
@@ -55,6 +56,7 @@ use gpui::{App, KeyBinding, actions};
 
 pub use bindings::{Bindings, Chord};
 pub use clock::{Channel, Clock, ClockState, Fps};
+pub use countries::{COUNTRIES, Country};
 pub use internal::frame::{Readout, Regions};
 pub use internal::levels::LogLevel;
 pub use internal::part::{Part, Supplied};
@@ -67,7 +69,8 @@ pub use readouts::*;
 pub use signals::*;
 pub use theme::{FONT_FAMILY, Theme, ThemeScope};
 pub use types::{
-    AxisRange, Curve, Edit, EditSource, Face, Interval, Orientation, Point, RangeError, Tone,
+    AxisRange, Curve, Edit, EditSource, Face, Interval, LatLon, Orientation, Point, RangeError,
+    Tone,
 };
 
 /// The traits behind the methods all components share.

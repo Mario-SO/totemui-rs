@@ -226,6 +226,17 @@ fn the_monitor_pauses(cx: &mut TestAppContext) {
     assert_eq!(cx.nodes(), paused);
 }
 
+#[gpui::test]
+fn the_monitors_map_and_table_share_a_country(cx: &mut TestAppContext) {
+    still(cx);
+    let cx = whole("template/monitor", cx);
+    cx.using("OVERVIEW", "right");
+    assert_eq!(cx.aria("Edge locations region")["value"], "Brazil");
+    cx.using("Edge locations region", "end");
+    assert_eq!(cx.aria("Edge locations region")["value"], "Japan");
+    assert_eq!(cx.aria("Select JPN")["toggled"], "True");
+}
+
 fn output(cx: &mut VisualTestContext) -> f64 {
     cx.aria("Output")["numeric_value"].as_f64().unwrap()
 }

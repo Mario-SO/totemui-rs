@@ -6,7 +6,7 @@ Pixel-sharp instrument controls and readouts for native Rust apps, on [GPUI](htt
 
 **[TOTEMui](https://github.com/iltimasd/totemui) is the work of Iltimas Doha**, who created the concept, design and components for Svelte 5. This is an unofficial community port, made from [TOTEMui for React](https://github.com/Mario-SO/totemui-react).
 
-> **Status:** all 60 components are ported. The crate is not on crates.io yet, so depend on this repository.
+> **Status:** all 61 components are ported. The crate is not on crates.io yet, so depend on this repository.
 
 ## Quickstart
 
@@ -101,5 +101,7 @@ Building needs the latest stable Rust. On Linux, install the [libraries GPUI nee
 ## Credits and license
 
 **Iltimas Doha** created the [original TOTEMui](https://github.com/iltimasd/totemui), including the design, components and Optionally Maximal concept. The code is [MIT licensed](LICENSE).
+
+`Globe` draws its land and borders from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain, at one degree of detail.
 
 The library embeds Departure Mono by Helena Zhang. The gallery also uses DotGothic16 by the DotGothic16 Project Authors and IBM Plex Mono by IBM. All three use the SIL Open Font License 1.1; each license is next to its font.
